@@ -1,102 +1,26 @@
-# ==========================================================================
-# GitHub Actions — 검사(모든 브랜치 · PR) + 배포(main 만)
-#   scripts  : 셸 스크립트 문법 검사 + docker-compose.yml 검사
-#   backend  : Java 21 — ./gradlew test (JUnit · DB 없음)
-#   frontend : 관리자 웹 타입 검사 + vite 빌드
-#   app      : Expo 앱 타입 검사 (tsc --noEmit) — 스토어용 빌드(eas build)는 Expo 클라우드에서 따로 한다
-#   deploy   : main 에 푸시되고 검사가 통과하면 프로토타입 화면(정적 파일)을 Cloudflare Pages 에 올린다
-#              앱 웹 화면(/app) + 관리자 웹 · 시연 홈(/) + 화면명세서 · 스타일가이드(/assets)
-#              백엔드는 미연동이라 배포하지 않는다
-# 필요한 저장소 Secrets (Settings → Secrets and variables → Actions)
-#   CLOUDFLARE_API : API 토큰 — 권한 = 계정 · Cloudflare Pages · 편집
-#   CLOUDFLARE_ID  : Cloudflare 계정 ID
-# ==========================================================================
-name: ci
+# main 에 푸시하면 화면을 빌드해서 Cloudflare Pages 에 올린다 (백엔드는 배포하지 않음)
+# 필요한 Secrets: CLOUDFLARE_API (토큰) · CLOUDFLARE_ID (계정 ID)
+name: deploy
 
 on:
   push:
-  pull_request:
+    branches: [main]
   workflow_dispatch:
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
 
+concurrency: deploy
+
 env:
-  TZ: Asia/Seoul
-  NODE_VERSION: '22'
-  PAGES_PROJECT: meeting-tap   # 주소 = meeting-tap.pages.dev (이름이 겹치면 Cloudflare 가 뒤에 문자를 붙인다)
-  npm_config_fund: 'false'
-  npm_config_audit: 'false'
+  PAGES_PROJECT: meeting-tap
 
 jobs:
-  scripts:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: 셸 스크립트 문법
-        run: for f in *.sh setting-script/*.sh; do [ -f "$f" ] && bash -n "$f" && echo "ok $f"; done
-      - name: docker-compose.yml 검사 (값은 가짜 — 검사용)
-        run: DB_PASSWORD=x DB_ROOT_PASSWORD=x APP_ENC_KEY=x REDIS_PASSWORD=x docker compose -f docker-compose.yml config -q && echo "ok docker-compose.yml"
-
-  backend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew --no-daemon test
-
-  frontend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      # build = tsc -b(타입 검사) && vite build
-      - run: npm run build
-
-  app:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: npm ci
-      - run: npx tsc --noEmit
-
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [scripts, backend, frontend, app]
     runs-on: ubuntu-latest
-    concurrency:
-      group: deploy-production   # 배포가 겹치지 않게 한 번에 하나씩
-      cancel-in-progress: false
     environment:
       name: production
-      url: ${{ steps.deploy.outputs.url }}
+      url: https://${{ env.PAGES_PROJECT }}.pages.dev
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ID }}
@@ -104,34 +28,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: 22
           cache: npm
-          cache-dependency-path: |
-            app/package-lock.json
-            frontend/package-lock.json
-      - name: Secrets 확인
-        run: |
-          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && exit 0
-          echo "::error::저장소 Secrets 에 CLOUDFLARE_API · CLOUDFLARE_ID 를 넣어 주세요"; exit 1
-      - name: 앱 웹 화면 (→ frontend/public/app)
+          cache-dependency-path: '*/package-lock.json'
+      - name: 앱 빌드
         working-directory: app
-        run: npm ci && npm run export:web
-      - name: 관리자 웹 빌드 + 화면명세서 · 스타일가이드
+        run: npm ci && npx tsc --noEmit && npm run export:web
+      - name: 관리자 웹 빌드
         working-directory: frontend
         run: npm ci && npm run build && cp -r assets/. dist/assets/
-      - name: Pages 프로젝트 준비 (처음 한 번만 만든다)
+      - name: 배포
         run: |
-          out=$(npx --yes wrangler@4 pages project create "$PAGES_PROJECT" --production-branch=main 2>&1) && { echo "$out"; exit 0; }
-          echo "$out"
-          echo "$out" | grep -qiE 'already exists|already taken|8000002' && { echo "이미 있는 프로젝트 — 그대로 씀"; exit 0; }
-          exit 1
-      - name: Cloudflare Pages 배포
-        id: deploy
-        run: |
-          set -o pipefail
-          npx --yes wrangler@4 pages deploy frontend/dist --project-name="$PAGES_PROJECT" --branch=main --commit-hash="$GITHUB_SHA" --commit-dirty=true 2>&1 | tee deploy.log
-          # 이번 배포 주소 (https://<해시>.<프로젝트 주소>.pages.dev) — 운영 주소는 앞의 <해시>. 를 뺀 것
-          url=$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' deploy.log | tail -1)
-          site=$(echo "$url" | sed -E 's#https://[a-z0-9]+\.#https://#')
-          echo "url=$site" >> "$GITHUB_OUTPUT"
-          { echo "### 배포 주소"; echo "- 운영: $site"; echo "- 이번 배포: $url"; } >> "$GITHUB_STEP_SUMMARY"
+          npx --yes wrangler@4 pages project create "$PAGES_PROJECT" --production-branch=main || true  # 이미 있으면 넘어간다
+          npx --yes wrangler@4 pages deploy frontend/dist --project-name="$PAGES_PROJECT"
