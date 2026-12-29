@@ -1,0 +1,4 @@
+# Cloudflare Pages 응답 헤더 (vite build 가 dist/ 로 복사)
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin

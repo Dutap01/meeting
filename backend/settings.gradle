@@ -1,0 +1,3 @@
+rootProject.name = 'meeting'
+include 'jooq-module'    // jOOQ 코드 생성 규칙 (테이블 클래스 JQ 접두사)
+include 'db-migration'   // Flyway Java 마이그레이션 자리 + 공용 암호화(SecretBox · PasswordHasher) — flywayMigrate 보다 먼저 빌드

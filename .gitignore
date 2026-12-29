@@ -1,0 +1,30 @@
+node_modules
+dist
+*.tsbuildinfo
+memory.md
+CLAUDE.md
+
+# backend
+backend/build
+backend/*/build
+backend/.gradle
+backend/storage
+backend/.db.env
+
+# app (React Native · Expo)
+app/.expo
+app/ios/build
+app/android/build
+app/android/.gradle
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+
+# 배포 환경변수 (CI 가 서버 볼륨에서 꺼냄)
+deploy.env
+
+# 앱 웹 빌드 결과 (app 에서 npm run export:web)
+frontend/public/app
+app/dist

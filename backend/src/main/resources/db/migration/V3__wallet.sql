@@ -1,0 +1,41 @@
+-- 사용량 · 충전 (구독 아님 — 개수로 산다)
+
+CREATE TABLE WALLETS (
+    MEMBERS_ID        VARCHAR(36)  NOT NULL,
+    HEARTS            INT          NOT NULL DEFAULT 0 COMMENT '산 하트 (좋아요 1번 = 1개)',
+    TICKETS           INT          NOT NULL DEFAULT 0 COMMENT '산 랜덤 연결 (1번 = 1회)',
+    FREE_DATE         DATE         NULL     COMMENT '무료분을 센 날 — 날이 바뀌면 다시 채움',
+    FREE_LIKES_USED   INT          NOT NULL DEFAULT 0,
+    FREE_RANDOM_USED  INT          NOT NULL DEFAULT 0,
+    UPDATE_DTTM       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (MEMBERS_ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='남은 사용량 — 무료분 먼저 쓴다';
+
+CREATE TABLE PACKS (
+    PACKS_ID          VARCHAR(20)  NOT NULL COMMENT '스토어 상품 id 와 맞춘다 (H10 · R3 …)',
+    KIND              VARCHAR(10)  NOT NULL COMMENT 'hearts · random',
+    AMOUNT            INT          NOT NULL,
+    PRICE             INT          NOT NULL COMMENT '원',
+    TAG               VARCHAR(20)  NULL,
+    SORT_ORDER        INT          NOT NULL DEFAULT 0,
+    IS_ON             TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '판매 중 — 끄면 앱 충전 화면에서 빠진다',
+    IS_ACTIVE         TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '삭제 대신 0',
+    UPDATE_DTTM       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (PACKS_ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='충전 상품 — 관리자 요금 설정';
+
+CREATE TABLE PURCHASES (
+    PURCHASES_ID      VARCHAR(36)  NOT NULL,
+    MEMBERS_ID        VARCHAR(36)  NOT NULL,
+    PACKS_ID          VARCHAR(20)  NOT NULL,
+    KIND              VARCHAR(10)  NOT NULL,
+    AMOUNT            INT          NOT NULL,
+    PRICE             INT          NOT NULL,
+    PLATFORM          VARCHAR(10)  NOT NULL COMMENT 'ANDROID · IOS',
+    RECEIPT_HASH      VARCHAR(64)  NOT NULL COMMENT '영수증 SHA-256 — 같은 영수증 두 번 지급 막기',
+    STATUS            VARCHAR(10)  NOT NULL DEFAULT 'PAID' COMMENT 'PAID · REFUNDED',
+    INSERT_DTTM       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (PURCHASES_ID),
+    UNIQUE KEY UK_PURCHASE_RECEIPT (RECEIPT_HASH),
+    KEY IX_PURCHASE_MEMBER (MEMBERS_ID, INSERT_DTTM)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='충전 기록 — 스토어 영수증 검증 뒤';

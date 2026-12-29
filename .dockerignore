@@ -1,0 +1,13 @@
+# 배포 이미지 빌드에 보내지 않는 것 — 의존성 · 빌드 결과 · 비밀값 · 문서 원본
+**/node_modules
+**/dist
+**/build
+**/.gradle
+**/.expo
+frontend/public/app
+backend
+docs
+.git
+memory.md
+deploy.env
+**/.db.env

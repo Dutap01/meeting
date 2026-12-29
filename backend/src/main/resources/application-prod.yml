@@ -1,0 +1,16 @@
+# prod 프로파일 — 배포 환경변수로 모두 주입 (DB_* · APP_ENC_KEY · ADMIN_INIT_*)
+spring:
+  datasource:
+    url: jdbc:mariadb://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:MEETING}
+    username: ${DB_USER:meeting}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.mariadb.jdbc.Driver
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+
+app:
+  demo-seed: false     # 임시 계정 절대 켜지 말 것

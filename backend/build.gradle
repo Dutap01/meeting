@@ -1,0 +1,255 @@
+import nu.studer.gradle.jooq.JooqEdition
+
+// ==========================================================================
+// 미팅 — 백엔드 (Spring Boot 4 · Java 21 · jOOQ · Flyway · MariaDB)
+// 지금 상태: 코드만 — 앱 · 관리자 웹과 연동하지 않았다 (프로토타입은 브라우저 저장소로 돈다 · docs/api.md 5장)
+//
+// 빌드 순서 (DB 가 있을 때): flywayMigrate(빌드 DB) → generateJooq(src/main/generated, JQ 접두사) → compileJava
+//   DB 를 쓰는 조건: 환경변수 DB_HOST 가 있거나(backend/.db.env 를 불러온 경우) -Pdb 를 주면.
+//   DB 가 없으면(CI · 처음 받은 PC) 저장소에 들어 있는 src/main/generated 로 바로 컴파일한다
+//   → 스키마를 바꾸면 DB 를 띄우고 한 번 빌드해 생성 코드를 같이 커밋한다.
+// 빌드 DB 는 application-{profile}.yml 의 spring.datasource 를 그대로 읽는다 (yml 단일 출처 · ${ENV:기본값} 해석)
+// ==========================================================================
+
+buildscript {
+	ext {
+		jooqVersion = "3.20.10"
+		flywayVersion = "12.0.0"
+	}
+	dependencies {
+		classpath "org.flywaydb:flyway-mysql:${flywayVersion}" // Flyway MariaDB/MySQL 지원
+	}
+}
+
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.0.4'
+	id 'org.flywaydb.flyway' version '12.0.0'
+	id 'io.spring.dependency-management' version '1.1.7'
+	id 'nu.studer.jooq' version '10.2'
+}
+
+group = 'com.meeting'
+version = '0.0.1-SNAPSHOT'
+description = 'meeting'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+configurations {
+	compileOnly {
+		extendsFrom annotationProcessor
+	}
+	flywayMigration
+}
+
+repositories {
+	mavenCentral()
+}
+
+ext {
+	// 활성 프로파일: -Pprofile=dev|prod, 없으면 SPRING_PROFILES_ACTIVE, 기본 dev
+	activeProfile = project.findProperty('profile') ?: (System.getenv('SPRING_PROFILES_ACTIVE') ?: 'dev')
+	// DB 로 마이그레이션 · 코드 생성을 할지
+	useDb = project.hasProperty('db') || System.getenv('DB_HOST') != null
+
+	def ymlFile = file("src/main/resources/application-${activeProfile}.yml")
+	if (!ymlFile.exists()) {
+		throw new GradleException("프로파일 설정 파일이 없습니다: ${ymlFile} (-Pprofile 값을 확인하세요)")
+	}
+	def lines = ymlFile.readLines()
+	def urlIdx = lines.findIndexOf { it =~ /url:\s*jdbc:/ }
+	if (urlIdx < 0) {
+		throw new GradleException("spring.datasource.url(jdbc:...) 을 찾을 수 없습니다: ${ymlFile}")
+	}
+
+	// ${VAR:default} 를 빌드 시점에 해석 — ENV 가 있으면 ENV, 없으면 default (Spring 런타임과 같은 규칙)
+	def resolvePh = { String s ->
+		if (s == null) return null
+		def out = s
+		def changed = true
+		while (changed) {
+			changed = false
+			def mm = (out =~ /\$\{([A-Za-z0-9_]+):([^}]*)\}/)
+			def sb = new StringBuffer()
+			while (mm.find()) {
+				def val = System.getenv(mm.group(1)) ?: mm.group(2)
+				mm.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(val))
+				changed = true
+			}
+			mm.appendTail(sb)
+			out = sb.toString()
+		}
+		return out
+	}
+
+	def fullUrl = resolvePh((lines[urlIdx] =~ /url:\s*(jdbc:\S+)/)[0][1])
+	def dsUser = null
+	def dsPw = null
+	for (int i = urlIdx + 1; i < lines.size() && i < urlIdx + 6; i++) {
+		def um = (lines[i] =~ /^\s*username:\s*(.+?)\s*$/)
+		if (dsUser == null && um.find()) dsUser = resolvePh(um.group(1))
+		def pm = (lines[i] =~ /^\s*password:\s*(.+?)\s*$/)
+		if (dsPw == null && pm.find()) dsPw = resolvePh(pm.group(1))
+	}
+
+	// jdbc:mariadb://host:port/SCHEMA?params → dburl(= .../) + dbSchema(= SCHEMA)
+	def noParams = fullUrl.split('\\?')[0]
+	def lastSlash = noParams.lastIndexOf('/')
+	dbSchema = noParams.substring(lastSlash + 1)
+	dburl = noParams.substring(0, lastSlash + 1)
+	dbuser = dsUser
+	dbpassword = dsPw
+
+	logger.lifecycle(useDb
+			? "[jOOQ/Flyway] profile=${activeProfile}, url=${dburl}${dbSchema}, user=${dbuser}"
+			: "[jOOQ/Flyway] DB 없이 빌드 — 저장된 src/main/generated 사용 (DB_HOST 또는 -Pdb 로 다시 생성)")
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-websocket'   // 대화 실시간 (STOMP · /ws)
+	implementation('org.springframework.boot:spring-boot-starter-jooq') {
+		exclude group: 'org.jooq:jooq'
+	}
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'      // 실행할 때도 마이그레이션 (운영 배포)
+	implementation "org.flywaydb:flyway-mysql:${flywayVersion}"
+	implementation 'org.mariadb.jdbc:mariadb-java-client'
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+
+	implementation "org.jooq:jooq:${jooqVersion}"
+	jooqGenerator project(':jooq-module')
+	jooqGenerator "org.flywaydb:flyway-core:${flywayVersion}"
+	jooqGenerator "org.flywaydb:flyway-mysql:${flywayVersion}"
+	jooqGenerator "org.mariadb.jdbc:mariadb-java-client"
+	jooqGenerator "org.jooq:jooq:${jooqVersion}"
+	jooqGenerator "org.jooq:jooq-meta:${jooqVersion}"
+	jooqGenerator "org.jooq:jooq-codegen:${jooqVersion}"
+
+	flywayMigration 'org.mariadb.jdbc:mariadb-java-client'
+	flywayMigration project(':db-migration')
+	implementation project(':db-migration')    // SecretBox · PasswordHasher
+
+	// 단위 테스트 — DB 없이 도는 순수 계산만 (금지어 · 매칭 순서 · 프로필 점검 · 사용량 · 비밀번호 규칙)
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+def generated = 'src/main/generated' // jOOQ 생성 코드 (직접 수정 금지 · 저장소에 함께 둔다)
+
+flyway {
+	configurations = ['flywayMigration']
+	url = "${dburl}${dbSchema}"
+	user = "${dbuser}"
+	password = "${dbpassword}"
+	cleanDisabled = true // 운영 DB 보호 — clean 은 쓰지 않는다
+	validateOnMigrate = false
+	baselineOnMigrate = true
+	baselineVersion = '0'
+	baselineDescription = 'Initial baseline'
+	locations = ['filesystem:src/main/resources/db/migration', 'classpath:com/meeting/db/migration']
+}
+
+tasks.named('flywayMigrate') {
+	dependsOn ':db-migration:jar'
+}
+
+jooq {
+	version = "${jooqVersion}"
+	edition = JooqEdition.OSS
+	configurations {
+		main {
+			generateSchemaSourceOnCompilation = useDb
+			generationTool {
+				logging = org.jooq.meta.jaxb.Logging.WARN
+				jdbc {
+					driver = 'org.mariadb.jdbc.Driver'
+					url = "${dburl}" + "${dbSchema}"
+					user = "${dbuser}"
+					password = "${dbpassword}"
+				}
+				generator {
+					name = 'org.jooq.codegen.DefaultGenerator'
+					database {
+						name = 'org.jooq.meta.mariadb.MariaDBDatabase'
+						inputSchema = "${dbSchema}"
+						excludes = 'flyway_schema_history'
+						outputSchemaToDefault = true // 생성 코드에 스키마 이름을 박지 않음 → 환경마다 DB 이름이 달라도 됨
+						forcedTypes {
+							forcedType {
+								name = 'BOOLEAN'              // TINYINT(1) 켜짐/꺼짐 칸 → Boolean
+								includeTypes = '(?i:TINYINT\\(1\\))'
+							}
+						}
+					}
+					generate {
+						daos = false
+						deprecated = false
+						records = true
+						pojos = false
+						fluentSetters = true
+						javaTimeTypes = true
+					}
+					target {
+						packageName = 'com.meeting.jooq'
+						directory = generated
+					}
+					strategy.name = 'com.meeting.jooq.JQPrefixGeneratorStrategy' // 테이블 클래스 JQ 접두사
+				}
+			}
+		}
+	}
+}
+
+sourceSets {
+	main {
+		java {
+			srcDirs += [generated]
+		}
+	}
+}
+
+if (useDb) {
+	tasks.named('compileJava') {
+		dependsOn 'generateJooq'
+	}
+	tasks.named('generateJooq').configure {
+		dependsOn tasks.named('flywayMigrate') // 마이그레이션 먼저 → 바뀐 스키마로 코드 생성
+		inputs.files(fileTree('src/main/resources/db/migration'))
+				.withPropertyName('migrations')
+				.withPathSensitivity(PathSensitivity.RELATIVE)
+		allInputsDeclared = true
+	}
+}
+
+// 빌드 프로파일을 실행 프로파일로 그대로 (`./gradlew bootRun -Pprofile=prod`)
+tasks.named('bootRun') {
+	if (System.getenv('SPRING_PROFILES_ACTIVE') == null) {
+		systemProperty 'spring.profiles.active', activeProfile
+	}
+}
+
+// jar 기본 실행 프로파일을 빌드 프로파일로 (커맨드 인자 > SPRING_PROFILES_ACTIVE > 이 값)
+tasks.register('writeActiveProfile') {
+	def outFile = layout.buildDirectory.file('generated/profile-resources/application.properties')
+	def prof = activeProfile
+	outputs.file(outFile)
+	inputs.property('profile', prof)
+	doLast {
+		def f = outFile.get().asFile
+		f.parentFile.mkdirs()
+		f.text = "spring.profiles.active=${prof}\n"
+	}
+}
+sourceSets.main.resources.srcDir(layout.buildDirectory.dir('generated/profile-resources'))
+tasks.named('processResources') { dependsOn 'writeActiveProfile' }

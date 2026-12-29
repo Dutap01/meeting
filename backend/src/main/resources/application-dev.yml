@@ -1,0 +1,11 @@
+# dev 프로파일 — build.gradle 이 이 파일의 spring.datasource 에서 jOOQ/Flyway 빌드 DB 를 읽는다
+# 비밀번호는 쓰지 않는다 → 환경변수 DB_PASSWORD (backend/.db.env 를 `set -a; . ./.db.env; set +a` 로 불러옴)
+spring:
+  datasource:
+    url: jdbc:mariadb://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:MEETING}
+    username: ${DB_USER:meeting}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.mariadb.jdbc.Driver
+
+app:
+  demo-seed: true      # 임시 계정(admin · user1 · user2 / 1234) · 예시 회원 — 개발 전용, prod 는 false 고정

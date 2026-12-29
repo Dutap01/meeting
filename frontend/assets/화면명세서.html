@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미팅 화면 명세서</title>
+<!-- 미팅 화면 명세서 v1 (2026-12-24) — 디자인 캔버스 형식 (sake_selectshop 명세서와 같은 틀)
+     디자인: 「따뜻한 대화」 A안 (docs/05_디자인_컨셉.md) · 값은 css/common.css 토큰(--mt-*) · 관리자 부품은 css/main.css(mt-*) 그대로
+     쓰임: css-screens(앱 화면 ap-* · 기기 안 관리자 보정) · css-canvas(캔버스 틀) · js-canvas(기기 프레임 · 줌/팬 · 번호)
+     사람 · 대화 · 숫자는 shared/mocks 예시 데이터 · 사진은 그라데이션 자리 표시 -->
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/main.css">
+<style id="css-screens">
+/* ── 앱 화면 (React Native 화면을 웹으로 옮긴 모양 · 값은 --mt-* 토큰 · app/src/theme 과 같음) ── */
+.ap { display: flex; flex-direction: column; min-height: 100%; font-family: var(--mt-font); font-size: 15px; line-height: 1.5; color: var(--mt-ink); background: var(--mt-bg); }
+.ap * { box-sizing: border-box; }
+.ap .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ap .sub { color: var(--mt-ink-2); }
+.ap .faint { color: var(--mt-ink-3); }
+.ap-head { display: flex; align-items: center; gap: 10px; padding: 6px 20px 12px; }
+.ap-head h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.ap-head .r { margin-left: auto; display: flex; gap: 14px; color: var(--mt-ink-2); }
+.ap-bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--mt-line); background: var(--mt-surface); }
+.ap-bar b { font-size: 16px; }
+.ap-bar small { display: block; font-size: 12px; color: var(--mt-ink-3); font-weight: 500; }
+.ap-bar .r { margin-left: auto; color: var(--mt-ink-2); }
+.ap-body { flex: 1; padding: 0 20px 20px; }
+.ap-av { flex: none; display: grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,.15); }
+/* 버튼 · 칩 · 입력 */
+.ap-btn { display: flex; align-items: center; justify-content: center; gap: 6px; height: 52px; border-radius: 999px; border: 1px solid var(--mt-line-strong); background: var(--mt-surface); font-size: 16px; font-weight: 700; }
+.ap-btn--primary { border: 0; background: var(--mt-grad); color: #fff; box-shadow: 0 8px 20px rgba(255,107,107,.28); }
+.ap-btn--ghost { border: 0; background: none; color: var(--mt-ink-2); font-weight: 600; }
+.ap-chip { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--mt-line-strong); background: var(--mt-surface); font-size: 14px; }
+.ap-chip.on { border-color: var(--mt-primary); background: var(--mt-primary-soft); color: var(--mt-primary); font-weight: 700; }
+.ap-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ap-input { display: flex; align-items: center; height: 52px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--mt-line-strong); background: var(--mt-surface); color: var(--mt-ink-3); }
+.ap-input.on { border-color: var(--mt-primary); color: var(--mt-ink); box-shadow: 0 0 0 3px var(--mt-primary-soft); }
+.ap-label { margin: 18px 0 8px; font-size: 13px; font-weight: 700; color: var(--mt-ink-2); }
+.ap-temp { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--mt-warn-soft); color: var(--mt-warn); font-size: 13px; }
+/* 근처 카드 */
+.ap-card { position: relative; height: 470px; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; color: #fff; box-shadow: 0 14px 30px rgba(31,26,28,.14); }
+.ap-card .big { position: absolute; inset: 0; display: grid; place-items: center; font-size: 110px; font-weight: 800; opacity: .85; padding-bottom: 120px; }
+.ap-card .info { position: relative; padding: 20px; background: linear-gradient(transparent, rgba(31,26,28,.72)); }
+.ap-card h2 { margin: 0; font-size: 28px; font-weight: 800; } .ap-card h2 small { font-size: 20px; font-weight: 500; }
+.ap-card p { margin: 4px 0 10px; font-size: 14px; opacity: .92; }
+.ap-card .ap-chip { height: 28px; padding: 0 10px; font-size: 12px; background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.5); color: #fff; }
+.ap-card .ap-chip.on { background: var(--mt-primary); border-color: var(--mt-primary); }
+.ap-acts { display: flex; justify-content: center; gap: 24px; padding: 16px 0 6px; }
+.ap-round { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--mt-surface); border: 1px solid var(--mt-line-strong); color: var(--mt-ink-2); font-size: 26px; }
+.ap-round--like { width: 72px; height: 72px; border: 0; background: var(--mt-grad); color: #fff; box-shadow: 0 10px 22px rgba(255,107,107,.35); }
+/* 랜덤 */
+.ap-pulse { position: relative; display: grid; place-items: center; width: 220px; height: 220px; margin: 30px auto 10px; border-radius: 50%; background: radial-gradient(circle, var(--mt-primary-soft) 0 40%, transparent 41%), radial-gradient(circle, rgba(255,107,107,.10) 0 70%, transparent 71%); }
+.ap-pulse .ap-av { width: 96px; height: 96px; font-size: 40px; }
+.ap-count { margin: 8px auto 0; width: max-content; padding: 4px 12px; border-radius: 999px; background: var(--mt-ink); color: #fff; font-size: 13px; font-weight: 700; }
+/* 목록 · 대화 */
+.ap-row { display: flex; align-items: center; gap: 12px; padding: 12px 20px; }
+.ap-row .t { flex: 1; min-width: 0; } .ap-row .t b { font-size: 16px; } .ap-row .t p { margin: 2px 0 0; font-size: 14px; color: var(--mt-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-row .m { display: grid; justify-items: end; gap: 4px; font-size: 12px; color: var(--mt-ink-3); }
+.ap-unread { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--mt-primary); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.ap-type { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; vertical-align: 2px; }
+.ap-type--near { background: var(--mt-primary-soft); color: var(--mt-primary); } .ap-type--rand { background: var(--mt-info-soft); color: var(--mt-info); }
+.ap-chat { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+.ap-sys { align-self: center; padding: 4px 12px; border-radius: 999px; background: var(--mt-surface-2); font-size: 12px; color: var(--mt-ink-2); }
+.ap-msg { display: flex; align-items: flex-end; gap: 6px; max-width: 80%; }
+.ap-msg .b { padding: 10px 14px; border-radius: 18px; font-size: 15px; background: var(--mt-bubble-you); }
+.ap-msg small { font-size: 11px; color: var(--mt-ink-3); white-space: nowrap; }
+.ap-msg small em { display: block; font-style: normal; color: var(--mt-primary); font-weight: 700; }
+.ap-msg.me { align-self: flex-end; flex-direction: row-reverse; } .ap-msg.me .b { background: var(--mt-bubble-me); color: #fff; border-bottom-right-radius: 6px; }
+.ap-msg.you .b { border-bottom-left-radius: 6px; }
+.ap-photo { width: 180px; height: 200px; border-radius: 16px; display: grid; place-items: center; font-size: 46px; }
+.ap-warn { align-self: stretch; padding: 10px 12px; border-radius: 12px; background: var(--mt-warn-soft); color: var(--mt-warn); font-size: 13px; }
+.ap-compose { display: flex; align-items: center; gap: 10px; padding: 10px 14px 22px; border-top: 1px solid var(--mt-line); background: var(--mt-surface); }
+.ap-compose .in { flex: 1; height: 42px; display: flex; align-items: center; padding: 0 16px; border-radius: 999px; background: var(--mt-surface-2); color: var(--mt-ink-3); }
+.ap-compose .send { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--mt-grad); color: #fff; font-weight: 800; }
+/* 시트 · 신고 */
+.ap-dim { position: absolute; inset: 0; background: var(--mt-dim); z-index: 5; }
+.ap-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 16px 30px; border-radius: 24px 24px 0 0; background: var(--mt-surface); }
+.ap-sheet .grab { width: 40px; height: 5px; margin: 0 auto 12px; border-radius: 3px; background: var(--mt-line-strong); }
+.ap-sheet .it { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 8px; font-size: 16px; border-bottom: 1px solid var(--mt-line); }
+.ap-sheet .it:last-child { border-bottom: 0; } .ap-sheet .it.danger { color: var(--mt-danger); font-weight: 700; }
+.ap-radio { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 14px; margin-bottom: 8px; border-radius: 14px; border: 1px solid var(--mt-line-strong); background: var(--mt-surface); }
+.ap-radio i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--mt-line-strong); }
+.ap-radio.on { border-color: var(--mt-primary); background: var(--mt-primary-soft); font-weight: 700; } .ap-radio.on i { border: 6px solid var(--mt-primary); }
+.ap-box { padding: 12px 14px; border-radius: 14px; background: var(--mt-surface-2); font-size: 13px; color: var(--mt-ink-2); }
+/* 프로필 */
+.ap-hero { height: 400px; display: grid; place-items: center; font-size: 120px; font-weight: 800; color: rgba(255,255,255,.9); position: relative; }
+.ap-hero .dots { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; gap: 4px; } .ap-hero .dots i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.45); } .ap-hero .dots i:first-child { background: #fff; }
+.ap-sec { padding: 18px 20px; border-bottom: 8px solid var(--mt-surface-2); }
+.ap-sec h3 { margin: 0 0 10px; font-size: 14px; color: var(--mt-ink-2); }
+.ap-menu { margin: 0 20px; border-radius: 16px; background: var(--mt-surface); border: 1px solid var(--mt-line); }
+.ap-menu div { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 16px; border-bottom: 1px solid var(--mt-line); }
+.ap-menu div:last-child { border-bottom: 0; } .ap-menu .r { margin-left: auto; color: var(--mt-ink-3); font-size: 14px; }
+.ap-toggle { margin-left: auto; width: 46px; height: 28px; border-radius: 999px; background: var(--mt-primary); position: relative; } .ap-toggle::after { content: ""; position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+.ap-steps { display: flex; gap: 6px; padding: 4px 20px 0; } .ap-steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--mt-line); } .ap-steps i.on { background: var(--mt-primary); }
+.ap-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .ap-photos div { aspect-ratio: 3/4; border-radius: 14px; display: grid; place-items: center; color: #fff; font-size: 26px; font-weight: 800; }
+.ap-photos .add { border: 2px dashed var(--mt-line-strong); color: var(--mt-ink-3); background: var(--mt-surface); }
+/* 하단 탭 */
+.ap-tabbar { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0 26px; border-top: 1px solid var(--mt-line); background: var(--mt-surface); }
+.ap-tabbar span { position: relative; display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--mt-ink-3); }
+.ap-tabbar span.on { color: var(--mt-primary); font-weight: 700; }
+.ap-tabbar em { position: absolute; top: -4px; left: 54%; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--mt-primary); color: #fff; font: 700 10px/16px var(--mt-font); font-style: normal; text-align: center; }
+
+/* ── 기기 안 관리자 화면 — main.css 의 mt-admin 을 그대로 쓰고 높이만 기기에 맞춤 ── */
+.device .mt-admin { min-height: 100%; }
+.device .mt-admin .mt-admin__side { height: auto; min-height: 100%; position: static; }
+.device .mt-login { min-height: 100%; }
+.ad { font-size: 1.4rem; background: var(--mt-bg-admin); }
+</style>
+<style id="css-canvas">
+/* ==========================================================================
+   디자인 캔버스 (명세서 껍데기) — 헤더 · 범례 · 구역 · 아트보드 · 기기 프레임 · 줌 툴바
+   화면 자체 스타일은 css-screens (앱) · css/main.css (관리자)
+   ========================================================================== */
+:root {
+  --dc-bg: #e9e5e3; --dc-label: #1f1a1c; --dc-label-2: #6e6468;
+  --dc-fill: #efebe9; --dc-sep: #e7e1de; --dc-pin: #E5484D;
+}
+html, body { margin: 0; padding: 0; }
+body.dc { font-family: var(--mt-font); font-size: 14px; color: var(--dc-label); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; background: var(--dc-bg); }
+:where(.dc) :where(button) { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+.dc .dic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 헤더 */
+.dc-header { position: relative; z-index: 10; flex: none; display: flex; align-items: center; gap: 16px; padding: 14px 28px; background: rgba(233,229,227,.92); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(0,0,0,.06); }
+.dc-header__logo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--mt-grad); color: #fff; font-size: 16px; font-weight: 900; }
+.dc-header__title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.dc-header__sub { font-size: 13px; color: var(--dc-label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-header > div:nth-child(2) { min-width: 0; }
+.dc-header__nav { margin-left: auto; display: flex; gap: 6px; white-space: nowrap; }
+.dc-header__nav a, .dc-tool { padding: 7px 12px; border-radius: 999px; background: #fff; color: var(--dc-label); font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 1px 6px rgba(0,0,0,.06); white-space: nowrap; }
+.dc-header__nav a:hover { background: var(--dc-label); color: #fff; }
+.dc-tool { display: inline-flex; align-items: center; gap: 6px; }
+.dc-tool[aria-pressed="true"] { background: var(--dc-label); color: #fff; }
+
+/* 범례 · 태그 */
+.dc-legend { display: flex; flex-wrap: wrap; gap: 18px; padding: 0 48px; font-size: 13px; color: var(--dc-label-2); }
+.dc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tag { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; margin-right: 3px; border-radius: 999px; font-size: 11px; font-weight: 700; vertical-align: 1px; white-space: nowrap; }
+.tag--app { background: #ffe9e6; color: #d94a3d; }
+.tag--adm { background: #fff0d6; color: #b86a00; }
+.tag--mock { background: #e3f5e8; color: #1f8a46; }
+.tag--later { background: #ececf0; color: #6e6e73; }
+.tag--ask { background: #ede7ff; color: #6a3fe0; }
+
+/* 구역 · 아트보드 */
+.dc-section { padding: 40px 0 24px; }
+.dc-section__head { padding: 0 48px 20px; max-width: 1500px; }
+.dc-section__title { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
+.dc-section__subtitle { margin: 6px 0 0; font-size: 14px; line-height: 1.6; color: var(--dc-label-2); }
+.dc-section__row { display: flex; align-items: flex-start; gap: 40px; padding: 8px 48px 24px; }
+.dc-artboard { flex: none; width: 410px; }
+.dc-artboard__label { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.dc-artboard__num { display: grid; place-items: center; flex: none; min-width: 24px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--dc-label); color: #fff; font-size: 11.5px; font-weight: 700; }
+.dc-artboard__size { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.7); font-size: 11.5px; font-weight: 600; color: var(--dc-label-2); }
+.dc-card { background: #fff; border-radius: 16px; padding: 24px; }
+.dc-card .sp-label { font-size: 12px; font-weight: 700; color: var(--mt-ink-3); margin: 0 0 10px; letter-spacing: .04em; }
+.dc-card .sp-label + * { margin-bottom: 26px; }
+.spec-table { border-collapse: collapse; width: 100%; font-size: 13px; background: rgba(255,255,255,.85); border-radius: 12px; overflow: hidden; }
+.spec-table th, .spec-table td { padding: 9px 14px; border-bottom: 1px solid var(--dc-sep); text-align: left; vertical-align: top; line-height: 1.5; }
+.spec-table th { background: #fff; font-weight: 700; white-space: nowrap; }
+.spec-table code { padding: 1px 5px; border-radius: 4px; background: #f3efed; font-size: 12px; }
+
+/* 설명 카드 (화면 옆) */
+.dc-note { flex: none; width: 420px; padding: 18px 20px; border-radius: 16px; background: rgba(255,255,255,.82); font-size: 13px; line-height: 1.6; color: var(--dc-label-2); }
+.dc-note h3 { margin: 0 0 12px; font-size: 15px; color: var(--dc-label); }
+.dc-note ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: n; }
+.dc-note li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; }
+.dc-note li::before { counter-increment: n; content: counter(n); width: 20px; height: 20px; border-radius: 50%; background: var(--dc-pin); color: #fff; font: 700 11px/20px var(--mt-font); text-align: center; }
+.dc-note li > div > b:first-child { display: block; color: var(--dc-label); }
+.dc-note .foot { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--dc-sep); font-size: 12px; }
+
+/* 기기 구역 (앱 → 관리자) */
+.dc-band { margin-top: 48px; padding-top: 56px; border-top: 3px solid rgba(0,0,0,.08); }
+.dc-band__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; padding: 0 48px 4px; }
+.dc-band__name { font-size: 96px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
+.dc-band__badge { padding: 6px 14px; border-radius: 999px; background: var(--dc-label); color: #fff; font-size: 15px; font-weight: 600; }
+.dc-band__desc { flex-basis: 100%; margin: 8px 0 0; font-size: 16px; color: var(--dc-label-2); }
+
+/* 기기 프레임 */
+.device { position: relative; width: calc(var(--dw) + var(--bz) * 2); padding: var(--bz); background: #d9d6d6; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), 0 20px 50px rgba(0,0,0,.12); }
+.device__screen { position: relative; width: var(--dw); height: var(--dh); overflow: hidden; isolation: isolate; background: #fff; container: screen / inline-size; }
+.device--phone { border-radius: 58px; background: #1f1a1c; }
+.device--phone .device__screen { border-radius: 48px; }
+.device--monitor { border-radius: 14px; background: #1d1d20; margin-bottom: 70px; }
+.device--monitor .device__screen { border-radius: 4px; }
+.device__stand { position: absolute; left: 50%; top: 100%; width: 22%; height: 70px; transform: translateX(-50%); background: linear-gradient(#b9b9bf, #d4d4d9); clip-path: polygon(30% 0, 70% 0, 82% 88%, 100% 88%, 100% 100%, 0 100%, 0 88%, 18% 88%); }
+.device__status { position: absolute; top: 0; left: 0; right: 0; z-index: 50; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 44px; font-size: 16px; font-weight: 600; color: #111; pointer-events: none; }
+.device__status i { display: flex; gap: 5px; align-items: center; }
+.device__status i b { width: 16px; height: 10px; border-radius: 3px; background: #111; }
+.device__status i b:first-child { width: 18px; height: 11px; border-radius: 2px; clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+.device__status i b:last-child { width: 25px; height: 12px; border-radius: 4px; }
+.device__island { position: absolute; top: 11px; left: 50%; z-index: 60; width: 124px; height: 36px; margin-left: -62px; border-radius: 20px; background: #000; }
+.device__home { position: absolute; bottom: 8px; left: 50%; z-index: 60; width: 140px; height: 5px; margin-left: -70px; border-radius: 3px; background: #111; }
+/* 화면(.scr) = 기기 안 스크롤 칸 — 폰은 상태바만큼 띄움 */
+.device__screen > .scr { position: absolute; inset: 0; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; }
+.device__screen > .scr::-webkit-scrollbar { display: none; }
+.device--phone .device__screen > .scr { padding-top: 54px; background: var(--mt-bg); }
+.device__screen > .scr > .ap, .device__screen > .scr > .ad { flex: 1 0 auto; }
+
+/* 번호 핀 (화면 안) */
+:where([data-pin]) { position: relative; }
+body.pins [data-pin]::after { content: attr(data-pin); position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--dc-pin); color: #fff; font: 700 11px/20px var(--mt-font); text-align: center; z-index: 20; box-shadow: 0 0 0 2px #fff; }
+
+/* 줌 · 팬 캔버스 */
+body.dc--canvas { height: 100vh; overflow: hidden; display: flex; flex-direction: column; user-select: none; }
+.dc-viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; touch-action: none; background-color: var(--dc-bg); background-image: radial-gradient(circle, rgba(0,0,0,.13) 1px, transparent 1.2px); background-size: 24px 24px; }
+.dc-viewport.is-panning { cursor: grabbing; }
+.dc-world { position: absolute; top: 0; left: 0; width: max-content; padding: 40px 0 120px; transform-origin: 0 0; }
+.dc-zoom { position: absolute; right: 20px; bottom: 20px; z-index: 20; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); box-shadow: 0 4px 16px rgba(0,0,0,.12); font-size: 13px; font-weight: 600; }
+.dc-zoom button { display: grid; place-items: center; min-width: 34px; height: 32px; padding: 0 10px; border-radius: 8px; white-space: nowrap; }
+.dc-zoom button:hover { background: var(--dc-fill); }
+.dc-zoom__value { min-width: 58px !important; font-variant-numeric: tabular-nums; }
+.dc-zoom__sep { width: 1px; height: 18px; margin: 0 4px; background: var(--dc-sep); }
+.dc-help { position: absolute; left: 20px; bottom: 20px; z-index: 20; display: flex; gap: 14px; padding: 9px 14px; border-radius: 12px; background: rgba(255,255,255,.85); backdrop-filter: blur(12px); box-shadow: 0 1px 6px rgba(0,0,0,.08); font-size: 12px; color: var(--dc-label-2); }
+.dc-help kbd { padding: 1px 6px; margin-right: 3px; border-radius: 5px; border: 1px solid var(--dc-sep); background: #fff; font-family: inherit; font-size: 11px; font-weight: 700; color: var(--dc-label); }
+
+/* 디자인 시스템 판 */
+.sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.sw div { border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--mt-line); font-size: 12px; }
+.sw div i { display: block; height: 64px; }
+.sw div p { margin: 0; padding: 8px 10px; }
+.sw div p b { display: block; font: 600 12px var(--mt-mono); }
+.sw div p span { color: var(--mt-ink-3); }
+.ty div { display: flex; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--mt-line); }
+.ty code { width: 150px; flex: none; font: 12px var(--mt-mono); color: var(--mt-ink-3); }
+.cp { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+.flow span { background: var(--mt-surface-2); border-radius: 10px; padding: 8px 12px; font-weight: 600; }
+.flow i { color: var(--mt-ink-3); font-style: normal; }
+
+/* 왼쪽 사이드바 · 화면 지도 (동작하는 화면 + 진행 화살표) */
+.dc-main { flex: 1; min-height: 0; display: flex; }
+.dc-side { flex: none; width: 260px; overflow: auto; background: rgba(255,255,255,.9); border-right: 1px solid rgba(0,0,0,.07); padding: 14px 10px 24px; font-size: 13px; }
+.dc-side__top a { display: block; padding: 7px 10px; border-radius: 8px; color: var(--dc-label); text-decoration: none; font-weight: 600; }
+.dc-side__top a:hover { background: var(--dc-fill); }
+.dc-side__group { margin-top: 14px; }
+.dc-side__gtitle { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 6px 10px; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: var(--dc-label-2); text-align: left; border-radius: 8px; }
+.dc-side__gtitle:hover { background: var(--dc-fill); color: var(--dc-label); }
+.dc-side__item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border-radius: 8px; text-align: left; }
+.dc-side__item:hover, .dc-side__item.is-hot { background: #eaf1ff; color: #1d4ed8; }
+.dc-side__item b { flex: none; min-width: 44px; padding: 1px 6px; border-radius: 999px; background: var(--dc-label); color: #fff; font-size: 10.5px; text-align: center; }
+.dc-side__item.is-hot b, .dc-side__item:hover b { background: #2563eb; }
+.dc-side__item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.dc-side__item i { font-style: normal; font-size: 11px; color: var(--dc-label-2); }
+.dc-side__legend { margin-top: 18px; padding: 12px; border-radius: 12px; background: var(--dc-fill); color: var(--dc-label-2); font-size: 12px; line-height: 1.6; }
+.dc-side__legend svg { vertical-align: middle; margin-right: 6px; }
+
+.fm-group { padding: 56px 0 8px; }
+.fm-group__head { display: flex; align-items: baseline; gap: 18px; padding: 0 48px 8px; }
+.fm-group__title { margin: 0; font-size: 64px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.fm-group__desc { font-size: 18px; color: var(--dc-label-2); }
+.fm-row { display: flex; align-items: flex-start; gap: 220px; padding: 40px 48px 40px 120px; }
+.fm-board { flex: none; position: relative; z-index: 6; }
+.fm-board__label { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 20px; font-weight: 800; white-space: nowrap; cursor: default; }
+.fm-board__label b { padding: 2px 10px; border-radius: 999px; background: var(--dc-label); color: #fff; font-size: 14px; }
+.fm-board__label small { margin-left: auto; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.7); font-size: 13px; font-weight: 600; color: var(--dc-label-2); }
+.fm-board__label a { font-size: 13px; font-weight: 700; color: #2563eb; text-decoration: none; }
+.fm-board .device { transition: box-shadow .15s; }
+.fm-board.is-src .device { box-shadow: 0 0 0 8px #2563eb, 0 20px 50px rgba(0,0,0,.18); }
+.fm-board.is-dst .device { box-shadow: 0 0 0 6px rgba(37,99,235,.45), 0 20px 50px rgba(0,0,0,.12); }
+.fm-board.is-live .device { box-shadow: 0 0 0 6px #22c55e, 0 20px 50px rgba(0,0,0,.18); }
+.fm-board iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+.fm-cover { position: absolute; inset: 0; z-index: 70; display: grid; place-items: center; background: transparent; }
+.fm-cover span { padding: 10px 16px; border-radius: 999px; background: rgba(31,26,28,.82); color: #fff; font-size: 15px; font-weight: 700; opacity: 0; transition: opacity .15s; }
+.fm-board:hover .fm-cover span { opacity: 1; }
+.fm-cover.is-wait { background: repeating-linear-gradient(45deg, #f6f2f0 0 18px, #efeae7 18px 36px); }
+.fm-cover.is-wait span { opacity: 1; background: rgba(255,255,255,.9); color: var(--dc-label-2); }
+.fm-board.is-live .fm-cover { display: none; }
+.fm-notes { margin: 18px 0 0; padding: 14px 16px 14px 34px; border-radius: 14px; background: rgba(255,255,255,.82); font-size: 15px; line-height: 1.6; color: var(--dc-label-2); }
+.fm-notes li + li { margin-top: 4px; }
+
+.fm-edges { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; z-index: 5; }
+.fm-edge path { fill: none; stroke: #8a7f84; stroke-width: 3; stroke-dasharray: 12 10; opacity: .75; }
+.fm-edge text { font: 700 16px var(--mt-font); fill: #6e6468; paint-order: stroke; stroke: #e9e5e3; stroke-width: 7px; stroke-linejoin: round; }
+.fm-edges.has-hot .fm-edge { opacity: .12; }
+.fm-edges.has-hot .fm-edge.is-hot { opacity: 1; }
+.fm-edge.is-hot path { stroke: #2563eb; stroke-width: 7; stroke-dasharray: none; opacity: 1; }
+.fm-edge.is-hot text { fill: #1d4ed8; font-size: 22px; font-weight: 800; }
+</style>
+</head>
+<body class="dc dc--canvas">
+<script src="js/icons.js"></script>
+
+<header class="dc-header">
+  <div class="dc-header__logo">♥</div>
+  <div>
+    <div class="dc-header__title">미팅 · 화면 명세서</div>
+    <div class="dc-header__sub">소개팅 앱 프로토타입 — 앱(iOS · Android, Expo) + 관리자 웹 · 「따뜻한 대화」 A안 · 실제로 동작하는 화면 · 점선 = 진행 방향 · v2 2026-12-24</div>
+  </div>
+  <nav class="dc-header__nav">
+    <a href="#g-start" data-dc-focus="#g-start">화면 지도</a>
+    <a href="#ds" data-dc-focus="#ds">디자인 시스템</a>
+    <a href="#flow" data-dc-focus="#flow">화면 목록</a>
+    <a href="#next" data-dc-focus="#next">다음 단계</a>
+    <a href="../" target="_blank">시연 홈 ↗</a>
+    <a href="스타일가이드.html" target="_blank">스타일가이드 ↗</a>
+  </nav>
+</header>
+
+<div class="dc-main">
+<aside class="dc-side" aria-label="화면 분류">
+  <div class="dc-side__top">
+    <a href="#ds" data-dc-focus="#ds">🎨 디자인 시스템</a>
+    <a href="#flow" data-dc-focus="#flow">📋 화면 목록 · 동선</a>
+    <a href="#next" data-dc-focus="#next">🚀 다음 단계</a>
+  </div>
+  <div id="dc-side-groups"></div>
+  <div class="dc-side__legend">
+    <div><svg width="34" height="8"><line x1="0" y1="4" x2="34" y2="4" stroke="#8a7f84" stroke-width="3" stroke-dasharray="7 5"/></svg>진행 방향 (누르면 이동)</div>
+    <div><svg width="34" height="8"><line x1="0" y1="4" x2="34" y2="4" stroke="#2563eb" stroke-width="5"/></svg>마우스를 올린 화면의 다음 진행</div>
+    <p style="margin:8px 0 0">화면 이름에 마우스 → 다음 화면 강조 · 누르면 그 화면으로<br>기기 안 화면은 실제로 동작해요 — <b>더블클릭</b>하면 직접 조작, <b>Esc</b> 로 끝</p>
+  </div>
+</aside>
+<div class="dc-viewport" id="dc-viewport">
+<div class="dc-world" id="dc-world">
+
+
+<div class="dc-legend">
+  <span><span class="tag tag--app">앱</span>사용자 앱 화면</span>
+  <span><span class="tag tag--adm">관리자</span>운영자 웹 화면</span>
+  <span><span class="tag tag--mock">예시</span>지금은 예시 데이터로 동작 (서버 없음)</span>
+  <span><span class="tag tag--later">예정</span>본 개발에서</span>
+  <span><span class="tag tag--ask">확인</span>클라이언트에게 확인할 것</span>
+  <span>· 사람 · 대화 · 숫자는 예시 · 사진은 그라데이션 자리 표시 · 점선 화살표 = 진행 방향 · 왼쪽 사이드바에 마우스를 올리면 파란 실선</span>
+</div>
+
+<!-- 화면 지도 — 아래 js-flowmap-data 로 만든다 (실제 동작 화면 + 진행 화살표) -->
+<div id="flowmap"></div>
+
+
+<!-- ======================================================================
+     디자인 시스템
+     ====================================================================== -->
+<section class="dc-section" id="ds">
+  <div class="dc-section__head"><h2 class="dc-section__title">디자인 시스템 — 「따뜻한 대화」</h2>
+    <p class="dc-section__subtitle">따뜻한 흰 바탕 위에 코랄 → 피치 그라데이션 한 가지 포인트. 사진이 먼저 · 한 화면에 한 가지 행동 · 신고 · 차단은 두 번 터치 안에. 값은 <b>css/common.css</b>(--mt-*) 하나에서 — 앱은 <b>app/src/theme</b> 에 같은 값.</p></div>
+  <div class="dc-section__row">
+    <div class="dc-card" style="width:620px">
+      <p class="sp-label">색</p>
+      <div class="sw">
+        <div><i style="background:var(--mt-grad)"></i><p><b>--mt-grad</b><span>주 버튼 · 좋아요</span></p></div>
+        <div><i style="background:var(--mt-primary)"></i><p><b>--mt-primary</b><span>내 말풍선 · 활성 탭</span></p></div>
+        <div><i style="background:var(--mt-primary-soft)"></i><p><b>--mt-primary-soft</b><span>고른 표시 바탕</span></p></div>
+        <div><i style="background:var(--mt-bubble-you)"></i><p><b>--mt-bubble-you</b><span>상대 말풍선</span></p></div>
+        <div><i style="background:var(--mt-ink)"></i><p><b>--mt-ink</b><span>제목 · 본문</span></p></div>
+        <div><i style="background:var(--mt-ink-2)"></i><p><b>--mt-ink-2</b><span>보조 글</span></p></div>
+        <div><i style="background:var(--mt-bg)"></i><p><b>--mt-bg</b><span>앱 바탕</span></p></div>
+        <div><i style="background:var(--mt-bg-admin)"></i><p><b>--mt-bg-admin</b><span>관리자 바탕</span></p></div>
+      </div>
+      <p class="sp-label" style="margin-top:26px">상태 — 색만으로 알리지 않음 (기호 · 글자 함께)</p>
+      <div class="cp"><span class="mt-badge mt-badge--success">정상</span><span class="mt-badge mt-badge--warning"><svg class="mt-ic"><use href="#i-pause"/></svg>정지</span><span class="mt-badge mt-badge--danger"><svg class="mt-ic"><use href="#i-ban"/></svg>영구 정지</span><span class="mt-badge mt-badge--danger">! 미처리</span><span class="mt-badge mt-badge--primary"><svg class="mt-ic"><use href="#i-pin"/></svg>근처</span><span class="mt-badge mt-badge--info"><svg class="mt-ic"><use href="#i-dice"/></svg>랜덤</span></div>
+    </div>
+    <div class="dc-card" style="width:520px">
+      <p class="sp-label">글꼴 — Pretendard 하나</p>
+      <div class="ty">
+        <div><code>앱 제목 26/800</code><span style="font-size:24px;font-weight:800">근처</span></div>
+        <div><code>카드 이름 28/800</code><span style="font-size:24px;font-weight:800">지우 <small style="font-weight:500">28</small></span></div>
+        <div><code>본문 15</code><span style="font-size:15px">강아지 두 마리 키워요. 동물 좋아하는 분 환영</span></div>
+        <div><code>관리자 제목 24/800</code><span style="font-size:22px;font-weight:800">신고 처리</span></div>
+        <div><code>보조 13</code><span style="font-size:13px;color:var(--mt-ink-2)">3km 이내 · 간호사 · 접속 중</span></div>
+      </div>
+      <p class="sp-label" style="margin-top:26px">모양</p>
+      <div class="cp ap" style="background:none;min-height:0;flex-direction:row;flex-wrap:wrap;gap:10px"><span class="ap-btn ap-btn--primary" style="width:150px">시작하기</span><span class="ap-chip on">여행</span><span class="ap-chip">영화</span><span class="ap-round" style="width:48px;height:48px">✕</span><span class="ap-round ap-round--like" style="width:52px;height:52px">♥</span></div>
+      <p style="font-size:12px;margin:14px 0 0;color:var(--mt-ink-3)">앱 카드 22px · 시트 24px · 입력 14px · 버튼/칩 알약 · 관리자 카드 12px · 버튼 8px</p>
+    </div>
+    <div class="dc-note">
+      <h3>원칙</h3>
+      <ol>
+        <li><div><b>사진이 먼저</b>카드는 화면 가득 사진, 정보는 아래 그라데이션 위에. 예시는 사진 대신 그라데이션 + 첫 글자.</div></li>
+        <li><div><b>한 화면에 한 행동</b>주 버튼(그라데이션)은 하나. 근처 = 좋아요/넘기기, 랜덤 = 수락.</div></li>
+        <li><div><b>안전이 가까이</b>대화방 ⋯ → 신고 · 차단 두 번 터치. 신고하면 자동 차단 · 근거 대화 첨부.</div></li>
+        <li><div><b>위치는 대략만</b>“3km 이내” 처럼 거리 구간만. 정확한 위치 · 연락처는 보이지 않게.</div></li>
+      </ol>
+      <p class="foot">부품 · 상태 · 코드는 스타일가이드에 — 이 명세서의 관리자 화면은 실제 main.css 클래스로 그렸다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     화면 목록 · 동선
+     ====================================================================== -->
+<section class="dc-section" id="flow">
+  <div class="dc-section__head"><h2 class="dc-section__title">화면 목록 · 동선</h2>
+    <p class="dc-section__subtitle">사용자는 <b>로그인 → 홈 → 탐색(근처 · 랜덤)으로 만남 → 대화</b>. 불편하면 대화방에서 바로 신고 · 차단, 관리자는 신고 목록에서 근거를 보고 제재한다. 프로토타입은 서버 없이 한 브라우저 안에서 user1 · user2 두 폰이 실제로 대화한다.</p></div>
+  <div class="dc-section__row">
+    <div class="dc-card" style="width:760px">
+      <p class="sp-label">앱</p>
+      <table class="spec-table">
+        <tr><th>번호</th><th>화면</th><th>파일 (app/src/screens)</th><th>핵심</th></tr>
+        <tr><td><b>A-01</b></td><td>로그인</td><td><code>auth/LoginScreen</code></td><td>아이디 · 간편(카카오 · 네이버 · 구글) — 가입 안 된 계정이면 회원가입으로 <span class="tag tag--mock">예시</span></td></tr>
+        <tr><td><b>A-02</b></td><td>회원가입 (간단)</td><td><code>onboarding/OnboardingScreen</code></td><td>(아이디) → 약관 · 휴대폰 인증(번호 입력 — 이미 가입 · 영구 정지된 번호는 막음) → 닉네임 · 성별 · 생년월일. 실명 대신 닉네임만 보임 <span class="tag tag--later">PASS</span></td></tr>
+        <tr><td><b>A-01b</b></td><td>이용 정지</td><td><code>auth/SuspendedScreen</code></td><td>정지 · 영구 정지 회원은 이 화면만 — 조치 · 기간 · 제한 안내 · 정지 중엔 고객센터만 · 관리자가 풀면 바로 돌아감</td></tr>
+        <tr><td><b>A-02b</b></td><td>첫 프로필</td><td><code>my/EditProfileScreen</code></td><td>로그인 뒤 사진 3~6장 · 자기소개 20자 (필수) — 안 채우면 경고 · 매칭 잠금</td></tr>
+        <tr><td><b>A-02c</b></td><td>첫인상 평가</td><td><code>rate/RateScreen</code></td><td>가입 후 48시간 이성들이 1~5점 → 평균 점수 · 비슷한 점수끼리 매칭</td></tr>
+        <tr><td><b>A-03</b></td><td>홈 (대시보드)</td><td><code>home/HomeScreen</code></td><td>맨 위 고정 머리(이름 · 알림 · 내 정보) · 이벤트 배너(끝없이 넘김) · 오늘 남은 횟수 · 탐색 바로가기 · 받은 좋아요 · 새 매칭 · 프로필 완성도</td></tr>
+        <tr><td><b>A-04</b></td><td>탐색 — 근처</td><td><code>explore/ExploreScreen · NearbyPanel</code></td><td>점수 비슷한 순 카드 · 하트 = 좋아요 요청 (상대 OK 해야 대화)</td></tr>
+        <tr><td><b>A-05</b></td><td>탐색 — 랜덤</td><td><code>explore/RandomPanel</code></td><td>랜덤 1회 → 무작위 이성 소개 → 좋아요 보내기 → 상대 OK 해야 대화 (접속 여부 상관없음)</td></tr>
+        <tr><td><b>A-11</b></td><td>좋아요</td><td><code>likes/LikesScreen</code></td><td>받은 좋아요 OK / 거절 · 보낸 좋아요 대기 · 좋아요 취소 (하트 안 돌려줌)</td></tr>
+        <tr><td><b>A-12</b></td><td>충전</td><td><code>shop/ShopScreen</code></td><td>매일 무료 하트 5 · 랜덤 3 · 하트 5개 2,500원 ~ 50개 17,900원 · 랜덤 3회 1,900원 ~ (예시) <span class="tag tag--ask">가격 확인</span></td></tr>
+        <tr><td><b>A-13</b></td><td>알림</td><td><code>notify/NotificationsScreen</code></td><td>홈 맨 위 고정 머리(이름 · 🔔 · 내 정보) 의 🔔 — 해야 할 일 · 받은 좋아요 · OK · 새 메시지 · 상담 답변 · 공지</td></tr>
+        <tr><td><b>A-06</b></td><td>채팅 목록</td><td><code>chat/ChatListScreen</code></td><td>안 읽은 수 · 근처/랜덤 표시</td></tr>
+        <tr><td><b>A-07</b></td><td>대화방</td><td><code>chat/ChatRoomScreen</code></td><td>글 · 사진 · 읽음 · 금지어(번호 · 계좌 · 메신저) 막기/가리기 <span class="tag tag--later">영상</span></td></tr>
+        <tr><td><b>A-08</b></td><td>신고</td><td><code>chat/ReportScreen</code></td><td>사유 · 근거 첨부 · 자동 차단</td></tr>
+        <tr><td><b>A-09</b></td><td>상대 프로필</td><td><code>profile/ProfileScreen</code></td><td>인증 · 원하는 만남 · 기본 정보 · 질문 답변 · 겹치는 관심사</td></tr>
+        <tr><td><b>A-10</b></td><td>내 정보</td><td><code>my/MyScreen · EditProfileScreen</code></td><td>수정 · 알림 · 차단 목록 · 고객센터</td></tr>
+        <tr><td><b>A-14</b></td><td>공지사항</td><td><code>support/NoticeScreen</code></td><td>고정 공지 · 공지 · 이벤트 · 업데이트 · 점검 — 펼치면 읽음</td></tr>
+        <tr><td><b>A-15</b></td><td>고객센터</td><td><code>support/SupportScreen</code></td><td>자주 묻는 질문 · 1:1 상담(종류 · 제목 · 내용) · 내 문의 · 관리자 답변 · 답변 알림</td></tr>
+      </table>
+      <p class="sp-label">관리자 웹</p>
+      <table class="spec-table">
+        <tr><th>번호</th><th>화면</th><th>주소</th><th>핵심</th></tr>
+        <tr><td><b>W-01</b></td><td>로그인</td><td><code>/admin/login</code></td><td>임시 계정 admin</td></tr>
+        <tr><td><b>W-02</b></td><td>대시보드</td><td><code>/admin</code></td><td>오늘 숫자 4칸 · 14일 차트 · 먼저 볼 신고</td></tr>
+        <tr><td><b>W-03</b></td><td>회원</td><td><code>/admin/members(/:id)</code></td><td>검색 · 상태 · 신고 이력 · 정지/해제</td></tr>
+        <tr><td><b>W-04</b></td><td>매칭</td><td><code>/admin/matches</code></td><td>매칭 목록 · 대화방 닫기 (내용 안 보임)</td></tr>
+        <tr><td><b>W-05</b></td><td>신고</td><td><code>/admin/reports(/:id)</code></td><td>근거 대화 · 제재 단계 · 처리 메모</td></tr>
+        <tr><td><b>W-07</b></td><td>금지어 설정</td><td><code>/admin/filter</code></td><td>규칙 켜기/끄기 · 지우기 · 더하기(단어 묶음 · 패턴) · 기본 규칙 되돌리기 · 금지어 · 막기/가리기 · 시험 · 막힌 기록</td></tr>
+        <tr><td><b>W-10</b></td><td>공지사항</td><td><code>/admin/notices</code></td><td>공지 쓰기 · 수정 · 삭제 · 고정 — 앱 공지사항 · 알림에 바로</td></tr>
+        <tr><td><b>W-11</b></td><td>1:1 문의</td><td><code>/admin/inquiries</code></td><td>답변 대기 · 완료 · 답변 · 고치기 · 메뉴 배지</td></tr>
+        <tr><td><b>W-09</b></td><td>이벤트 관리</td><td><code>/admin/events</code></td><td>앱 홈 배너 만들기 · 수정 · 삭제 · 노출 · 순서 · 기간 · 이동 화면</td></tr>
+        <tr><td><b>W-08</b></td><td>요금 설정</td><td><code>/admin/pricing</code></td><td>매일 무료 하트 · 랜덤 · 충전 상품(개수 · 가격 · 표시 · 판매) · 충전 기록 — 앱에 바로 반영</td></tr>
+        <tr><td><b>W-06</b></td><td>운영 설정</td><td><code>/admin/settings</code></td><td>반경 · 무료 하트/랜덤 · 관심사 · 자동 영구 정지 기준(위반 확인 신고 수) · 시연 초기화</td></tr>
+      </table>
+    </div>
+    <div class="dc-card" style="width:520px">
+      <p class="sp-label">사용자 동선</p>
+      <div class="flow"><span>A-01 로그인 · 간편</span><i>→</i><span>A-02 가입</span><i>→</i><span>A-02b 사진 · 소개</span><i>→</i><span>A-02c 평가 48h</span><i>→</i><span>A-03 홈</span><i>→</i><span>A-04 탐색 · 근처</span><i>/</i><span>A-05 랜덤</span><i>→</i><span>♥ 요청</span><i>→</i><span>상대 OK</span><i>→</i><span>A-07 대화</span></div>
+      <p class="sp-label">하단 바</p>
+      <div class="flow"><span>🏠 홈</span><span>🧭 탐색</span><span>💬 채팅</span><span>👤 내 정보</span></div>
+      <p class="sp-label">신고 동선 (앱 → 관리자)</p>
+      <div class="flow"><span>A-07 ⋯ 메뉴</span><i>→</i><span>A-08 신고</span><i>→</i><span>자동 차단</span><i>→</i><span>W-05 미처리</span><i>→</i><span>제재 · 메모</span><i>→</i><span>앱 알림</span></div>
+      <p class="sp-label">시연 (주소 / )</p>
+      <div class="flow"><span>폰 user1</span><i>⇄</i><span>폰 user2</span><i>+</i><span>관리자 /admin</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     다음 단계
+     ====================================================================== -->
+<section class="dc-section" id="next">
+  <div class="dc-section__head"><h2 class="dc-section__title">다음 단계</h2>
+    <p class="dc-section__subtitle">프로토타입(화면 · 예시 데이터)에서 본 개발로 — 서버 연동과 아직 자리만 있는 기능.</p></div>
+  <div class="dc-section__row">
+    <div class="dc-card" style="width:760px">
+      <table class="spec-table">
+        <tr><th>항목</th><th>내용</th><th>상태</th></tr>
+        <tr><td><b>서버 연동</b></td><td>Spring Boot API · 실시간 대화(WebSocket) · 푸시 알림</td><td><span class="tag tag--later">예정</span></td></tr>
+        <tr><td><b>본인 인증</b></td><td>PASS 휴대폰 인증 · 만 19세 확인 · 중복 가입 막기</td><td><span class="tag tag--later">예정</span></td></tr>
+        <tr><td><b>영상</b></td><td>대화방 영상 보내기 (용량 · 길이 제한)</td><td><span class="tag tag--later">예정</span></td></tr>
+        <tr><td><b>결제</b></td><td>충전 화면은 있음 (예시 가격) — 앱스토어 · 구글 플레이 인앱 결제(소모성) 연결 · 가격 확정 · 환불 규정</td><td><span class="tag tag--ask">확인</span></td></tr>
+        <tr><td><b>간편 로그인</b></td><td>카카오 · 네이버 · 구글 OAuth 실제 연결 (프로토타입은 동의 창 예시)</td><td><span class="tag tag--later">예정</span></td></tr>
+        <tr><td><b>첫인상 평가</b></td><td>평가 수 부족 시 기간 연장 · 악의적 평가 걸러내기 · 점수 재평가 주기</td><td><span class="tag tag--ask">기준 확인</span></td></tr>
+        <tr><td><b>금지어</b></td><td>서버에서 한 번 더 검사 · 반복 위반 자동 제재</td><td><span class="tag tag--later">예정</span></td></tr>
+        <tr><td><b>위치</b></td><td>위치 권한 · 거리 구간 계산은 서버에서 (좌표는 내려 주지 않음)</td><td><span class="tag tag--later">예정</span></td></tr>
+        <tr><td><b>관리자</b></td><td>공지 발송 · 통계 내보내기 · 관리자 계정 · 권한</td><td><span class="tag tag--later">예정</span></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+</div><!-- /.dc-world -->
+<div class="dc-help">
+  <span><kbd>Ctrl</kbd>+휠 확대</span>
+  <span><kbd>휠 · 드래그</kbd>이동</span>
+  <span><kbd>더블클릭</kbd>화면 직접 조작</span>
+  <span><kbd>Esc</kbd>조작 끝</span>
+  <span><kbd>0</kbd>전체</span>
+  <span><kbd>1</kbd>100%</span>
+</div>
+<div class="dc-zoom">
+  <button data-dc-action="zoom-out" title="축소 (-)"><svg class="dic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button class="dc-zoom__value" id="dc-zoom-value" data-dc-action="reset" title="100% (1)">100%</button>
+  <button data-dc-action="zoom-in" title="확대 (+)"><svg class="dic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <span class="dc-zoom__sep"></span>
+  <button data-dc-action="fit" title="전체보기 (0)">전체보기</button>
+</div>
+</div><!-- /.dc-viewport -->
+</div><!-- /.dc-main -->
+
+<script id="js-flowmap-data">
+/* ==========================================================================
+   화면 지도 데이터 — 화면마다 실제로 동작하는 앱 · 관리자 화면을 기기 안에 띄운다
+   src : 앱은 ../app/?spec=화면&as=계정 (app/src/lib/spec.ts) · 관리자는 ../admin/주소
+   next : [다음 화면 id, 무엇을 누르면] — 점선 화살표 · 사이드바에 올리면 파란 실선
+   ========================================================================== */
+window.FLOWMAP = [
+  { id: "g-start", title: "시작 · 가입", desc: "로그인이 먼저 · 가입은 간단하게, 자기소개 · 사진은 로그인 뒤", rows: [[
+    { id: "A-01", title: "로그인", src: "Login", notes: ["아이디 · 비밀번호 (user1 / 1234)", "카카오 · 네이버 · 구글 · 애플은 아래 짧은 버튼", "가입 안 된 간편 계정이면 회원가입으로 자동 이동", "비밀번호 찾기: 아이디 + 휴대폰 인증 → 새 비밀번호"],
+      next: [["A-02", "회원가입 · 간편 미가입"], ["A-03", "로그인"]] },
+    { id: "A-01b", title: "이용 정지", src: "Suspended&as=user1", notes: ["관리자가 정지(7일 · 30일) · 영구 정지하면 로그인해도 이 화면만", "조치 · 풀리는 때 · 남은 날 (처리 메모는 안 보임)", "정지 중: 고객센터 문의 · 로그아웃 / 영구 정지: 로그아웃만 · 번호 재가입 불가", "쓰는 중에 정지되면 바로 바뀜 · 풀리면 원래 화면"],
+      next: [["A-15", "고객센터 (정지 중)"], ["W-03b", "관리자 회원 상세에서 정지 · 해제"]] },
+    { id: "A-02", title: "회원가입 (간단)", src: "Onboarding", notes: ["약관 · 휴대폰 인증 → 닉네임 · 성별 · 생년월일", "휴대폰 번호 확인 — 이미 가입한 번호 · 영구 정지된 번호는 가입 안 됨 (예: 010-2000-0014 = 영구 정지된 예시 회원)", "실명 대신 닉네임만 보여요", "가입하면 관리자 회원 목록에 「앱 가입」으로"],
+      next: [["A-02b", "가입 완료"], ["W-03", "회원 목록에 표시"]] },
+    { id: "A-02b", title: "프로필 (사진 3~6 · 소개)", src: "EditProfile&as=user1", notes: ["사진 3장 이상 · 자기소개 20자 (필수)", "키 · 직업 · 학력 · MBTI · 음주 · 흡연 · 종교 (선택)", "안 채우면 홈에 경고 · 매칭 잠금", "처음 채우면 48시간 첫인상 평가 시작"],
+      next: [["A-03", "저장"]] },
+    { id: "A-02c", title: "첫인상 평가 (1~5점)", src: "Rate&as=user1", notes: ["새로 가입한 이성을 1~5점", "평균 점수가 비슷한 사람끼리 먼저 소개", "준 점수는 상대에게 보이지 않음"],
+      next: [["A-03", "평가 끝"]] },
+  ]] },
+  { id: "g-home", title: "홈 · 알림", desc: "대시보드 — 남은 하트 · 받은 좋아요 · 대화 · 알림", rows: [[
+    { id: "A-03", title: "홈 (대시보드)", src: "Home&as=user1", notes: ["맨 위 고정 머리 — 이름 · 🔔 알림 (새 알림 수) · 프로필 (스크롤해도 그대로)", "그 아래 이벤트 배너 슬라이드 (4초 · 손으로 넘김 · 끝↔처음 이어짐 · 누르면 이동)", "남은 하트 · 랜덤 → 탐색 바로가기 · 받은 좋아요 OK / ✕", "프로필 완성도는 다 채우면 숨김"],
+      next: [["A-12", "이벤트 배너"], ["A-13", "🔔 알림"], ["A-04", "근처 보기"], ["A-05", "랜덤 연결"], ["A-11", "받은 좋아요"], ["A-02c", "새 회원 평가"], ["A-12", "충전"], ["A-10", "프로필 사진"]] },
+    { id: "A-13", title: "알림", src: "Notifications&as=user1", notes: ["해야 할 일(프로필 · 하트 소진)은 위에 고정", "받은 좋아요 · OK 받음 · 새 메시지 · 상담 답변 · 공지", "누르면 그 화면으로 · 나가면 읽음"],
+      next: [["A-11", "받은 좋아요"], ["A-07", "새 메시지"], ["A-14", "새 공지"], ["A-15", "상담 답변"]] },
+  ]] },
+  { id: "g-explore", title: "탐색 · 프로필", desc: "점수 비슷한 순 · 하트는 좋아요 요청 (상대 OK 해야 대화)", rows: [[
+    { id: "A-04", title: "탐색 — 근처", src: "Explore&as=user1", notes: ["점수 비슷한 순 카드 · 넘기기 / 하트", "하트 = 좋아요 요청 (무료 먼저, 다음 충전분)", "다 쓰면 충전 화면으로"],
+      next: [["A-09", "카드 누르기"], ["A-12", "하트 다 씀"], ["A-05", "랜덤 탭"]] },
+    { id: "A-05", title: "탐색 — 랜덤", src: "Explore&as=user1&mode=random", notes: ["랜덤 1회 → 무작위 이성 소개 (접속 여부 상관없음)", "♥ 좋아요 보내기 → 상대가 받은 좋아요에서 OK 해야 대화", "횟수 다 쓰면 충전"],
+      next: [["A-11", "상대 쪽 받은 좋아요"], ["A-12", "횟수 다 씀"]] },
+    { id: "A-09", title: "상대 프로필", src: "Profile&as=user1&memberId=m-001", notes: ["인증 · 원하는 만남 · 기본 정보 · 질문 답변", "겹치는 관심사", "닉네임만 · 거리는 구간으로만"],
+      next: [["A-08", "신고"]] },
+  ]] },
+  { id: "g-like", title: "좋아요 · 충전", desc: "구독이 아니라 개수로 구매 — 가격은 관리자 요금 설정에서", rows: [[
+    { id: "A-11", title: "좋아요 — 받은 / 보낸", src: "Likes&as=user1", notes: ["받은 좋아요 OK → 대화방 · 거절은 알리지 않음", "보낸 좋아요는 상대 OK 기다리는 중", "「좋아요 취소」 → 확인 시트 → 상대 목록에서 사라짐 · 쓴 하트는 돌려받지 못함"],
+      next: [["A-07", "OK · 대화 시작"], ["A-09", "프로필 보기"]] },
+    { id: "A-12", title: "충전 (개수로 구매)", src: "Shop&as=user1", notes: ["하트 5 · 10 · 30 · 50개 / 랜덤 3 · 10 · 30회", "매일 무료 사용량 표시", "결제는 예시 (본 개발: 인앱 결제)"],
+      next: [["W-08", "구매 기록"]] },
+  ]] },
+  { id: "g-chat", title: "채팅 · 신고", desc: "금지어(번호 · 계좌 · 메신저)는 막거나 가림 · 신고는 두 번 터치", rows: [[
+    { id: "A-06", title: "채팅 목록", src: "Chats&as=user1", notes: ["안 읽은 수 · 근처 / 랜덤 표시", "상대가 나간 방은 아래로"],
+      next: [["A-07", "대화방 열기"]] },
+    { id: "A-07", title: "대화방", src: "ChatRoom&as=user1&roomId=r-demo", notes: ["글 · 사진 · 읽음 「1」", "금지어 막기 / 가리기 (관리자 설정)", "⋯ 메뉴 → 신고 · 차단 · 나가기", "운영팀 안내 카드 (관리자가 두 사람 모두에게 보낸 것)"],
+      next: [["A-08", "⋯ › 신고"], ["A-09", "프로필 보기"]] },
+    { id: "A-08", title: "신고", src: "Report&as=user1&targetId=m-user2&roomId=r-demo", notes: ["사유 · 자세한 내용", "「최근 대화 20개 함께 보내기」 동의 (기본 켬 · 끄면 운영팀이 대화를 못 봄)", "신고하면 자동 차단"],
+      next: [["W-05", "신고 접수"]] },
+  ]] },
+  { id: "g-my", title: "내 정보 · 고객센터", desc: "프로필 · 첫인상 점수 · 충전 · 알림 설정 · 공지사항 · 자주 묻는 질문 · 1:1 상담", rows: [[
+    { id: "A-10", title: "내 정보 (설정)", src: "My&as=user1", notes: ["첫인상 점수 (나만 보임) · 남은 하트", "계정: 로그인 방식 · 비밀번호 변경 · 알림 설정 · 차단 목록", "고객센터: 공지사항 · 자주 묻는 질문 · 1:1 상담 · 약관"],
+      next: [["A-02b", "프로필 수정"], ["A-12", "충전"], ["A-11", "좋아요"], ["A-14", "공지사항"], ["A-15", "1:1 상담"]] },
+    { id: "A-14", title: "공지사항", src: "Notice&as=user1", notes: ["고정 공지 먼저 · 공지 · 이벤트 · 업데이트 · 점검", "펼치면 읽음 (알림에서 빠짐)"], next: [] },
+    { id: "A-15", title: "고객센터 — FAQ · 1:1 상담", src: "Support&as=user1", notes: ["자주 묻는 질문 펼쳐 보기", "1:1 상담: 종류 · 제목 · 내용 → 내 문의", "관리자가 답변하면 「답변 완료」 · 알림"], next: [["W-11", "문의 접수"]] },
+  ]] },
+  { id: "g-admin", title: "관리자 웹", desc: "운영자 — 회원 · 매칭 · 신고 · 요금 · 금지어 · 운영 설정 (앱과 같은 브라우저 저장소를 읽어 바로 반영)", rows: [[
+    { id: "W-02", title: "대시보드", admin: "", notes: ["맨 위 「오늘 처리할 일」 — 급함 · 할 일 · 확인 순 (오래된 · 심각한 신고 · 답변 대기 문의 · 금지어 반복 회원 · 배너 · 정지 해제)", "오늘 숫자 · 14일 차트 · 먼저 볼 신고"], next: [["W-03", "회원"], ["W-05", "신고"]] },
+    { id: "W-03", title: "회원 목록", admin: "members", notes: ["앱에서 가입한 회원은 「앱 가입」 배지 · 위로", "검색 · 상태 탭"], next: [["W-03b", "회원 누르기"]] },
+    { id: "W-03b", title: "회원 상세", admin: "members/m-001", notes: ["프로필 · 첫인상 점수 · 신고 이력 · 휴대폰 끝 4자리", "정지 · 해제 (사유 필수) → 앱에 바로 「이용 정지」 화면", "영구 정지면 「이 번호로 다시 가입 못 함」"], next: [["A-01b", "앱 이용 정지 화면"]] },
+    { id: "W-04", title: "매칭", admin: "matches", notes: ["매칭 목록 · 대화방 닫기 (대화 내용은 안 보임)"], next: [] },
+  ], [
+    { id: "W-05", title: "신고 목록", admin: "reports", notes: ["미처리 · 조치 완료 · 전체 · 앱에서 방금 들어온 신고"], next: [["W-05b", "신고 누르기"]] },
+    { id: "W-05b", title: "신고 상세 — 처리", admin: "reports/rp-001", notes: ["신고된 대화 — 「보기」 를 눌러야 열림 · 열람 기록", "운영팀 안내 보내기 — 대상 / 신고자 / 둘 다(대화방에도) · 자주 쓰는 안내", "「위반 확인 n건 / 기준 3건」 — 이번 처리로 3건이 되면 자동 영구 정지 경고", "제재 단계 · 처리 메모 (필수)"], next: [["W-03b", "대상 회원"], ["A-13", "운영팀 안내 알림"]] },
+    { id: "W-10", title: "공지사항", admin: "notices", notes: ["공지 쓰기 · 수정 · 삭제 · 고정 · 종류", "앱 미리보기 · 올리면 앱 공지사항 · 알림에 바로"], next: [["A-14", "앱 공지사항"]] },
+    { id: "W-11", title: "1:1 문의 — 답변", admin: "inquiries", notes: ["답변 대기 · 완료 · 전체 · 메뉴에 대기 수 배지", "자주 쓰는 답변 버튼 · 답변 고치기 · 답변하면 앱 알림"], next: [["A-15", "앱 내 문의에 답변"]] },
+    { id: "W-09", title: "이벤트 관리", admin: "events", notes: ["앱 홈 고정 머리 아래 슬라이드 배너 만들기 · 수정 · 삭제", "노출 켜기/끄기 · 순서 ↑↓ · 기간 · 누르면 이동할 화면 · 색"], next: [["A-03", "홈 배너에 반영"]] },
+    { id: "W-08", title: "요금 설정", admin: "pricing", notes: ["매일 무료 하트 · 랜덤 개수", "충전 상품: 개수 · 가격 · 표시 · 판매 켜기/끄기 · 추가", "저장하면 앱 충전 화면 · 남은 수에 바로 반영 · 충전 기록"], next: [["A-12", "가격 반영"]] },
+    { id: "W-07", title: "금지어 설정", admin: "filter", notes: ["기본 규칙(번호 — 앞자리 뺀 번호 포함 · 계좌 · 이메일 · 링크 · 메신저) 켜기/끄기 · 지우기", "규칙 더하기 — 단어 묶음 / 패턴(정규식) · 위험한 패턴은 막음 · 기본 규칙 되돌리기", "막기 / 가리기 · 시험해 보기 · 막힌 기록"], next: [["A-07", "대화에 적용"]] },
+    { id: "W-06", title: "운영 설정", admin: "settings", notes: ["반경 · 관심사 · 시연 초기화", "자동 영구 정지 — 관리자가 위반으로 확인한 신고 3건 (0 = 끔)", "요금은 요금 설정으로"], next: [["W-08", "요금 설정"]] },
+  ]] },
+];
+</script>
+<script id="js-canvas">
+/* ==========================================================================
+   화면 지도 + 줌 · 팬 캔버스
+   - FLOWMAP(위 데이터)으로 구역 · 기기 프레임을 만들고, 기기 안에 실제 화면(iframe)을 띄운다
+     (보이는 화면만 차례로 불러옴 · 더블클릭하면 그 화면을 직접 조작 · Esc 로 끝)
+   - next 로 화면 사이 진행 방향을 점선 화살표로 · 사이드바(또는 화면 제목)에 마우스를 올리면
+     그 화면의 다음 진행이 파란 실선으로 진하게
+   - [data-device] 아트보드(디자인 시스템 판 등)는 예전처럼 기기 프레임
+   - Ctrl(⌘)+휠 확대 · 휠/드래그 이동 · + - 0 1
+   ========================================================================== */
+(function () {
+  const DEVICES = {
+    phone: { label: "폰 390×844", w: 390, h: 844, bz: 10, kind: "phone" },
+    desktop: { label: "PC 1440×900", w: 1440, h: 900, bz: 12, kind: "monitor" },
+  };
+  const STATUS = '<div class="device__status"><span>9:41</span><i><b></b><b></b><b></b></i></div><div class="device__island"></div><div class="device__home"></div>';
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function makeDevice(kind, inner) {
+    const d = DEVICES[kind];
+    const dev = document.createElement("div");
+    dev.className = `device device--${d.kind}`;
+    dev.style.setProperty("--dw", d.w + "px");
+    dev.style.setProperty("--dh", d.h + "px");
+    dev.style.setProperty("--bz", d.bz + "px");
+    const screen = document.createElement("div");
+    screen.className = "device__screen";
+    const scr = document.createElement("div");
+    scr.className = "scr";
+    scr.appendChild(inner);
+    screen.appendChild(scr);
+    dev.appendChild(screen);
+    if (d.kind === "phone") screen.insertAdjacentHTML("beforeend", STATUS);
+    else dev.insertAdjacentHTML("beforeend", '<div class="device__stand"></div>');
+    return { dev, screen };
+  }
+
+  // ---------- 화면 지도 만들기 ----------
+  const MAP = window.FLOWMAP || [];
+  const byId = {};
+  const host = document.getElementById("flowmap");
+  const side = document.getElementById("dc-side-groups");
+  MAP.forEach((g) => {
+    const sec = document.createElement("section");
+    sec.className = "fm-group";
+    sec.id = g.id;
+    sec.innerHTML = `<div class="fm-group__head"><h2 class="fm-group__title">${esc(g.title)}</h2><span class="fm-group__desc">${esc(g.desc || "")}</span></div>`;
+    const sg = document.createElement("div");
+    sg.className = "dc-side__group";
+    sg.innerHTML = `<button class="dc-side__gtitle" data-dc-focus="#${g.id}">${esc(g.title)} <i>${g.rows.flat().length}</i></button>`;
+    g.rows.forEach((row) => {
+      const r = document.createElement("div");
+      r.className = "fm-row";
+      row.forEach((s) => {
+        const isAdmin = s.admin !== undefined;
+        s.kind = isAdmin ? "desktop" : "phone";
+        s.url = isAdmin ? `../admin${s.admin ? "/" + s.admin : ""}` : `../app/?spec=${s.src}`;
+        const b = document.createElement("div");
+        b.className = "fm-board";
+        b.dataset.id = s.id;
+        b.id = "s-" + s.id;
+        b.innerHTML = `<div class="fm-board__label"><b>${esc(s.id)}</b>${esc(s.title)}<a href="${esc(s.url)}" target="_blank" title="새 창에서 열기">↗</a><small>${DEVICES[s.kind].label}</small></div>`;
+        const cover = document.createElement("div");
+        cover.className = "fm-cover is-wait";
+        cover.innerHTML = "<span>화면으로 오면 불러와요</span>";
+        const { dev, screen } = makeDevice(s.kind, document.createElement("div"));
+        screen.appendChild(cover);
+        b.appendChild(dev);
+        b.insertAdjacentHTML("beforeend", `<ul class="fm-notes">${(s.notes || []).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`);
+        b.style.width = DEVICES[s.kind].w + DEVICES[s.kind].bz * 2 + "px";
+        r.appendChild(b);
+        s.el = b; s.dev = dev; s.screen = screen; s.cover = cover; s.group = g.id;
+        byId[s.id] = s;
+        sg.insertAdjacentHTML("beforeend", `<button class="dc-side__item" data-id="${s.id}"><b>${esc(s.id)}</b><span>${esc(s.title)}</span><i>${s.next.length ? "→ " + s.next.length : ""}</i></button>`);
+      });
+      sec.appendChild(r);
+    });
+    host.appendChild(sec);
+    side.appendChild(sg);
+  });
+  const SCREENS = Object.values(byId);
+
+  // 관리자 화면은 로그인이 있어야 열린다 — 명세서에서는 예시 운영자로 (예시 전용)
+  try {
+    const a = JSON.parse(localStorage.getItem("meeting-admin-auth") || "null");
+    if (!a || !a.state || !a.state.adminName) localStorage.setItem("meeting-admin-auth", JSON.stringify({ state: { adminName: "운영자" }, version: 0 }));
+  } catch (e) { /* 무시 */ }
+
+  // 예전 방식 아트보드 (디자인 시스템 판 등)
+  document.querySelectorAll(".dc-artboard[data-device]").forEach((ab) => {
+    const scr = ab.querySelector(":scope > .scr");
+    if (!scr) return;
+    const d = DEVICES[ab.dataset.device] || DEVICES.phone;
+    const { dev } = makeDevice(ab.dataset.device in DEVICES ? ab.dataset.device : "phone", document.createElement("div"));
+    dev.querySelector(".scr").replaceWith(scr);
+    ab.appendChild(dev);
+    ab.style.width = d.w + d.bz * 2 + "px";
+  });
+
+  // ---------- 줌 · 팬 ----------
+  const MIN_SCALE = 0.02, MAX_SCALE = 3, GRID = 24;
+  const KEY = "dc-view2:" + location.pathname;
+  const viewport = document.getElementById("dc-viewport");
+  const world = document.getElementById("dc-world");
+  const zoomValue = document.getElementById("dc-zoom-value");
+  const view = { x: 0, y: 0, scale: 1 };
+
+  let lazyT = 0;
+  function apply() {
+    world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+    viewport.style.backgroundSize = `${GRID * view.scale}px ${GRID * view.scale}px`;
+    viewport.style.backgroundPosition = `${view.x}px ${view.y}px`;
+    zoomValue.textContent = Math.round(view.scale * 100) + "%";
+    try { sessionStorage.setItem(KEY, JSON.stringify(view)); } catch (e) { /* 무시 */ }
+    clearTimeout(lazyT);
+    lazyT = setTimeout(loadVisible, 250);
+  }
+  const clamp = (s) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
+  function zoomAt(next, px, py) {
+    const s = clamp(next);
+    const wx = (px - view.x) / view.scale, wy = (py - view.y) / view.scale;
+    view.scale = s; view.x = px - wx * s; view.y = py - wy * s;
+    apply();
+  }
+  const zoomCenter = (f) => zoomAt(view.scale * f, viewport.clientWidth / 2, viewport.clientHeight / 2);
+  function fitRect(r, pad, max) {
+    const vw = viewport.clientWidth - pad * 2, vh = viewport.clientHeight - pad * 2;
+    view.scale = clamp(Math.min(vw / r.width, vh / r.height, max));
+    view.x = (viewport.clientWidth - r.width * view.scale) / 2 - r.left * view.scale;
+    view.y = (viewport.clientHeight - r.height * view.scale) / 2 - r.top * view.scale;
+    apply();
+  }
+  function worldRect(el) {
+    const r = el.getBoundingClientRect(), v = viewport.getBoundingClientRect();
+    return { left: (r.left - v.left - view.x) / view.scale, top: (r.top - v.top - view.y) / view.scale, width: r.width / view.scale, height: r.height / view.scale };
+  }
+  const fitAll = () => fitRect({ left: 0, top: 0, width: world.offsetWidth, height: world.offsetHeight }, 24, 1);
+  function focusSection(el) {
+    if (el.classList.contains("fm-group")) {
+      // 구역 = 제목 + 화면들만 (구역 칸 자체는 가장 넓은 관리자 줄만큼 넓어서)
+      const rs = [el.querySelector(".fm-group__head h2"), ...el.querySelectorAll(".fm-board")].map(worldRect);
+      const l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
+      const rr = Math.max(...rs.map((r) => r.left + r.width)), bb = Math.max(...rs.map((r) => r.top + r.height));
+      fitRect({ left: l, top: t, width: rr - l, height: bb - t }, 40, 1);
+      return;
+    }
+    const r = worldRect(el);
+    const s = clamp(Math.min((viewport.clientWidth - 48) / r.width, (viewport.clientHeight - 48) / r.height, 1));
+    view.scale = Math.max(s, 0.08);
+    view.x = 24 - r.left * view.scale;
+    view.y = 24 - r.top * view.scale;
+    apply();
+  }
+  const focusScreen = (s) => fitRect(worldRect(s.el), 40, 1);
+
+  // ---------- 화면 불러오기 (보이는 것만 · 두 개씩) ----------
+  const queue = [];
+  let loading = 0;
+  function pump() {
+    while (loading < 2 && queue.length) {
+      const s = queue.shift();
+      loading++;
+      const f = document.createElement("iframe");
+      f.title = `${s.id} ${s.title}`;
+      f.src = s.url;
+      f.addEventListener("load", () => {
+        s.cover.classList.remove("is-wait");
+        s.cover.innerHTML = "<span>더블클릭해서 직접 조작</span>";
+        setTimeout(() => { loading--; pump(); }, 200);
+      }, { once: true });
+      s.screen.querySelector(".scr").replaceChildren(f);
+      s.cover.querySelector("span").textContent = "불러오는 중…";
+    }
+  }
+  function loadVisible() {
+    if (view.scale < 0.1) return;
+    const v = viewport.getBoundingClientRect();
+    SCREENS.forEach((s) => {
+      if (s.queued) return;
+      const r = s.dev.getBoundingClientRect();
+      if (r.right > v.left - 200 && r.left < v.right + 200 && r.bottom > v.top - 200 && r.top < v.bottom + 200) {
+        s.queued = true;
+        queue.push(s);
+      }
+    });
+    pump();
+  }
+  function loadNow(s) { if (!s.queued) { s.queued = true; queue.unshift(s); pump(); } }
+
+  // ---------- 직접 조작 ----------
+  let live = null;
+  function setLive(s) {
+    if (live) live.el.classList.remove("is-live");
+    live = s;
+    if (s) { loadNow(s); s.el.classList.add("is-live"); }
+  }
+
+  // ---------- 화살표 ----------
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.classList.add("fm-edges");
+  svg.innerHTML = '<defs>' +
+    '<marker id="fm-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a7f84"/></marker>' +
+    '<marker id="fm-ar-hot" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="30" markerHeight="30" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker>' +
+    '</defs><g></g>';
+  world.appendChild(svg);
+  const layer = svg.querySelector("g");
+  const EDGES = [];
+  SCREENS.forEach((s) => s.next.forEach(([to, label]) => { if (byId[to]) EDGES.push({ from: s, to: byId[to], label }); }));
+
+  function drawEdges() {
+    svg.setAttribute("width", world.scrollWidth);
+    svg.setAttribute("height", world.scrollHeight);
+    const R = {};
+    SCREENS.forEach((s) => { R[s.id] = worldRect(s.dev); });
+    // 어느 면에서 나가고 들어오나
+    EDGES.forEach((e) => {
+      const a = R[e.from.id], b = R[e.to.id];
+      if (b.left > a.left + a.width + 20) { e.sa = "r"; e.sb = "l"; }
+      else if (b.left + b.width < a.left - 20) { e.sa = "l"; e.sb = "r"; }
+      else if (b.top > a.top) { e.sa = "b"; e.sb = "t"; }
+      else { e.sa = "t"; e.sb = "b"; }
+    });
+    // 같은 면에 여럿이면 나눠서 (상대 위치 순서대로 — 덜 꼬이게)
+    const slots = {};
+    const add = (id, side, e, key, other) => { (slots[id + side] = slots[id + side] || []).push({ e, key, other }); };
+    EDGES.forEach((e) => {
+      const a = R[e.from.id], b = R[e.to.id];
+      const vert = (side) => side === "l" || side === "r";
+      add(e.from.id, e.sa, e, "pa", vert(e.sa) ? b.top + b.height / 2 : b.left + b.width / 2);
+      add(e.to.id, e.sb, e, "pb", vert(e.sb) ? a.top + a.height / 2 : a.left + a.width / 2);
+    });
+    Object.entries(slots).forEach(([k, list]) => {
+      const id = k.slice(0, -1), side = k.slice(-1), r = R[id];
+      list.sort((x, y) => x.other - y.other);
+      list.forEach((it, i) => {
+        const f = (i + 1) / (list.length + 1);
+        const p = side === "l" ? [r.left, r.top + r.height * (0.2 + 0.6 * f)]
+          : side === "r" ? [r.left + r.width, r.top + r.height * (0.2 + 0.6 * f)]
+          : side === "t" ? [r.left + r.width * (0.2 + 0.6 * f), r.top]
+          : [r.left + r.width * (0.2 + 0.6 * f), r.top + r.height];
+        it.e[it.key] = p;
+      });
+    });
+    const dir = { l: [-1, 0], r: [1, 0], t: [0, -1], b: [0, 1] };
+    layer.replaceChildren();
+    EDGES.forEach((e) => {
+      const [x0, y0] = e.pa, [x3, y3] = e.pb;
+      const d = Math.hypot(x3 - x0, y3 - y0);
+      const k = Math.max(120, Math.min(d * 0.45, 700));
+      const x1 = x0 + dir[e.sa][0] * k, y1 = y0 + dir[e.sa][1] * k;
+      const x2 = x3 + dir[e.sb][0] * k, y2 = y3 + dir[e.sb][1] * k;
+      const g = document.createElementNS(NS, "g");
+      g.classList.add("fm-edge");
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", `M${x0},${y0} C${x1},${y1} ${x2},${y2} ${x3},${y3}`);
+      path.setAttribute("marker-end", "url(#fm-ar)");
+      const t = document.createElementNS(NS, "text");
+      t.setAttribute("x", (x0 + 3 * x1 + 3 * x2 + x3) / 8);
+      t.setAttribute("y", (y0 + 3 * y1 + 3 * y2 + y3) / 8);
+      t.setAttribute("text-anchor", "middle");
+      t.textContent = e.label;
+      g.append(path, t);
+      layer.appendChild(g);
+      e.g = g; e.path = path;
+    });
+  }
+
+  // ---------- 진행 강조 (사이드바 · 화면 제목에 마우스) ----------
+  let hot = null;
+  function highlight(id) {
+    if (hot === id) return;
+    hot = id;
+    svg.classList.toggle("has-hot", !!id);
+    document.querySelectorAll(".fm-board.is-src, .fm-board.is-dst").forEach((el) => el.classList.remove("is-src", "is-dst"));
+    document.querySelectorAll(".dc-side__item.is-hot").forEach((el) => el.classList.remove("is-hot"));
+    EDGES.forEach((e) => {
+      const on = !!id && e.from.id === id;
+      e.g.classList.toggle("is-hot", on);
+      e.path.setAttribute("marker-end", on ? "url(#fm-ar-hot)" : "url(#fm-ar)");
+      if (on) { layer.appendChild(e.g); e.to.el.classList.add("is-dst"); }
+    });
+    if (id) {
+      byId[id].el.classList.add("is-src");
+      const it = document.querySelector(`.dc-side__item[data-id="${id}"]`);
+      if (it) it.classList.add("is-hot");
+    }
+  }
+  side.addEventListener("mouseover", (e) => { const it = e.target.closest(".dc-side__item"); highlight(it ? it.dataset.id : null); });
+  side.addEventListener("mouseleave", () => highlight(null));
+  side.addEventListener("click", (e) => {
+    const it = e.target.closest(".dc-side__item");
+    if (it) { focusScreen(byId[it.dataset.id]); loadNow(byId[it.dataset.id]); }
+  });
+  host.addEventListener("mouseover", (e) => { const l = e.target.closest(".fm-board__label"); if (l) highlight(l.parentElement.dataset.id); });
+  host.addEventListener("mouseout", (e) => { if (e.target.closest(".fm-board__label") && !e.relatedTarget?.closest?.(".fm-board__label")) highlight(null); });
+
+  // ---------- 입력 ----------
+  viewport.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const v = viewport.getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey) { zoomAt(view.scale * Math.pow(1.0018, -e.deltaY), e.clientX - v.left, e.clientY - v.top); return; }
+    const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+    const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+    view.x -= dx; view.y -= dy; apply();
+  }, { passive: false });
+
+  let drag = null;
+  viewport.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.button !== 1) return;
+    if (e.target.closest(".dc-zoom, .dc-help, a")) return;
+    if (live && !e.target.closest(".fm-board.is-live")) setLive(null);
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: view.x, y: view.y, on: false };
+  });
+  viewport.addEventListener("pointermove", (e) => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.on) {
+      if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+      drag.on = true; viewport.setPointerCapture(e.pointerId); viewport.classList.add("is-panning");
+    }
+    view.x = drag.x + dx; view.y = drag.y + dy; apply();
+  });
+  const end = (e) => { if (drag && drag.id === e.pointerId) { drag = null; viewport.classList.remove("is-panning"); } };
+  viewport.addEventListener("pointerup", end);
+  viewport.addEventListener("pointercancel", end);
+  viewport.addEventListener("dblclick", (e) => {
+    const b = e.target.closest(".fm-board");
+    if (b) { const s = byId[b.dataset.id]; focusScreen(s); setLive(s); return; }
+    const a = e.target.closest(".dc-artboard, .dc-note, .dc-card");
+    if (a) fitRect(worldRect(a), 40, 2);
+  });
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-dc-action]");
+    if (a) {
+      const n = a.dataset.dcAction;
+      if (n === "zoom-in") zoomCenter(1.25);
+      if (n === "zoom-out") zoomCenter(0.8);
+      if (n === "fit") fitAll();
+      if (n === "reset") zoomAt(1, viewport.clientWidth / 2, viewport.clientHeight / 2);
+      return;
+    }
+    const f = e.target.closest("[data-dc-focus]");
+    if (f) {
+      e.preventDefault();
+      const el = document.querySelector(f.dataset.dcFocus);
+      if (el) focusSection(el);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea")) return;
+    if (e.key === "Escape") { setLive(null); return; }
+    if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomCenter(1.25); }
+    else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomCenter(0.8); }
+    else if (e.key === "0") { e.preventDefault(); fitAll(); }
+    else if (e.key === "1" && !e.ctrlKey && !e.metaKey) zoomAt(1, viewport.clientWidth / 2, viewport.clientHeight / 2);
+  });
+
+  window.DC = { view, fitRect, worldRect, fitAll, focusSection, highlight, setLive, byId, EDGES };
+  viewport.addEventListener("scroll", () => { viewport.scrollTop = 0; viewport.scrollLeft = 0; });
+
+  function init() {
+    drawEdges();
+    if ("ResizeObserver" in window) {
+      let t = 0;
+      new ResizeObserver(() => { clearTimeout(t); t = setTimeout(drawEdges, 100); }).observe(world);
+    }
+    const hash = location.hash && document.querySelector(location.hash);
+    if (hash) { focusSection(hash); return; }
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { saved = null; }
+    if (saved && typeof saved.scale === "number") { Object.assign(view, saved); apply(); }
+    else focusSection(document.getElementById("g-start"));
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(init);
+  else window.addEventListener("load", init);
+})();
+</script>
+
+</body>
+</html>

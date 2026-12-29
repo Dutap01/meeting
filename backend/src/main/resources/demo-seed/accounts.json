@@ -1,0 +1,14 @@
+{
+  "_comment": "개발(dev) 전용 임시 계정 — app.demo-seed=true 일 때만 DemoSeedService 가 비밀번호를 해시해 넣는다. 운영에 쓰지 않는다.",
+  "admins": [
+    { "loginId": "admin", "password": "1234", "name": "운영자", "role": "ADMIN" }
+  ],
+  "members": [
+    { "loginId": "user1", "password": "1234", "nickname": "봄날", "gender": "F", "birth": "1998-03-15", "region": "서울 마포구",
+      "intro": "여행 좋아하고, 맛있는 거 찾아 먹는 걸 좋아해요. 대화가 잘 통하는 사람이면 좋겠어요 :)", "interests": ["travel", "food", "cafe", "movie", "running"],
+      "job": "기획자", "heightCm": 163, "education": "대학교", "lookingFor": "SERIOUS", "score": 3.8, "scoreCount": 27 },
+    { "loginId": "user2", "password": "1234", "nickname": "여름바다", "gender": "M", "birth": "1996-06-21", "region": "서울 서대문구",
+      "intro": "주말엔 러닝하고 새로운 맛집 찾아다녀요. 영화 이야기 좋아해요 🎬", "interests": ["running", "food", "movie", "travel", "music"],
+      "job": "개발자", "heightCm": 177, "education": "대학교", "lookingFor": "FRIEND_FIRST", "score": 3.6, "scoreCount": 22 }
+  ]
+}

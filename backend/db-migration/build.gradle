@@ -1,0 +1,24 @@
+// Flyway Java 마이그레이션 모듈 + 공용 암호화
+// 왜 따로: flywayMigrate → generateJooq → compileJava 순서라 본 소스(src/main)는 마이그레이션 때 아직 컴파일 전.
+//          암호화가 필요한 기초 데이터는 이 모듈(com.meeting.db.migration)에 두고 flywayMigrate 전에 jar 로 빌드한다.
+// 본 앱도 이 모듈의 SecretBox(메시지 AES-GCM) · PasswordHasher(PBKDF2)를 같이 쓴다 — 형식이 하나.
+plugins {
+    id 'java'
+}
+
+group = 'com.meeting'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly "org.flywaydb:flyway-core:${flywayVersion}"
+}

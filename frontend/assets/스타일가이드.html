@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미팅 · 스타일가이드</title>
+<!-- 스타일가이드 (미팅 프로토타입) — 「따뜻한 대화」 A안 (docs/05_디자인_컨셉.md, 2026-12-24 초안)
+     common.css(토큰 · 움직임 · 초기화) → main.css(컴포넌트 · mt-) → style.css(이 문서 · gd-) · 단위 rem · % · em
+     JS : icons.js(아이콘) → mt.js(동작 · 움직임) → guide.js(내용) → ui.js(그리기) -->
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="gd">
+<script src="js/icons.js"></script>
+
+<header class="gd-top">
+  <a class="gd-top__logo" href="#/"><span class="mt-logo"><svg class="mt-ic"><use href="#i-heart"/></svg></span>미팅<em>스타일가이드 · 프로토타입</em></a>
+  <nav class="gd-top__nav"></nav>
+  <div class="gd-top__tools">
+    <button class="gd-top__link" type="button" data-gd-reduce title="OS 의 '동작 줄이기' 설정을 흉내 내요 (QA 용)"><span>움직임 줄이기</span></button>
+    <a class="gd-top__link" href="화면명세서.html" target="_blank">화면명세서 ↗</a>
+  </div>
+</header>
+
+<div class="gd-layout">
+  <aside class="gd-side"></aside>
+  <main class="gd-main"></main>
+</div>
+
+<script src="js/mt.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
